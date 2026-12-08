@@ -1,0 +1,41 @@
+# dependencies and build output
+node_modules/
+.turbo/
+dist/
+*.tsbuildinfo
+*.log
+
+# secrets: every env file is private. Only the *.example templates are committed.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Neon: local link to the project, and anything its CLI caches
+.neon
+
+# keys and certificates
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.mobileprovision
+
+# prisma client, regenerated on install
+/apps/api/src/generated/
+
+# expo
+.expo/
+web-build/
+expo-env.d.ts
+/apps/mobile/ios/
+/apps/mobile/android/
+
+# agent skills are restored from skills-lock.json (`npx skills install`)
+/.claude/skills/
+# personal Claude Code settings
+.claude/settings.local.json
+
+# OS and editor noise
+.DS_Store

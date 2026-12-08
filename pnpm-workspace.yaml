@@ -1,0 +1,17 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# One flat node_modules at the root: the layout React Native / Expo tooling expects.
+nodeLinker: hoisted
+
+# Dependencies allowed to run install scripts (pnpm blocks them by default).
+allowBuilds:
+  "@prisma/engines": true
+  esbuild: true
+  prisma: true
+
+# Use whichever pnpm is installed instead of downloading the pinned one. Without
+# this, pnpm fetches its own binaries through the machine-wide registry setting,
+# which fails when that points at a private registry.
+pmOnFail: ignore

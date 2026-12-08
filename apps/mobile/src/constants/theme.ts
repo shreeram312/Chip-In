@@ -1,0 +1,118 @@
+/**
+ * The design system: every colour, size and radius the app uses is defined here.
+ *
+ * The look: a warm sand canvas with white surfaces (60%), deep sea-green ink for
+ * text and the hero cards (30%), and one mango-yellow accent kept for the main
+ * action on each screen (10%). Screens read colours through `useTheme()`.
+ */
+export const Colors = {
+  light: {
+    canvas: '#F5F2EC',
+    surface: '#FFFFFF',
+    /** A quiet filled background on the canvas: secondary buttons, tracks. */
+    fill: '#E9E4DA',
+    /** The same idea on a white surface: pressed rows, unselected chips. */
+    fillOnSurface: '#F3F0EA',
+    text: '#10211F',
+    textSecondary: '#5A6764',
+    textTertiary: '#8B9592',
+    hairline: 'rgba(16, 33, 31, 0.09)',
+    accent: '#FFB627',
+    onAccent: '#10211F',
+    accentSoft: '#FFF0CC',
+    /** The dark hero surface and what sits on it. */
+    ink: '#10211F',
+    onInk: '#FFFFFF',
+    onInkMuted: 'rgba(255, 255, 255, 0.66)',
+    inkFill: 'rgba(255, 255, 255, 0.11)',
+    onInkPositive: '#7BE3B5',
+    onInkNegative: '#FFA982',
+    /** Money coming back to you / money you owe. */
+    positive: '#0B7A50',
+    positiveSoft: '#DCF2E7',
+    negative: '#C9400D',
+    negativeSoft: '#FBE4D8',
+  },
+  dark: {
+    canvas: '#0B100F',
+    surface: '#161D1C',
+    fill: '#1F2826',
+    fillOnSurface: '#222C2A',
+    text: '#F2F5F4',
+    textSecondary: '#A4AFAC',
+    textTertiary: '#727D7A',
+    hairline: 'rgba(255, 255, 255, 0.10)',
+    accent: '#FFB627',
+    onAccent: '#10211F',
+    accentSoft: '#3B2F0F',
+    ink: '#1C2927',
+    onInk: '#FFFFFF',
+    onInkMuted: 'rgba(255, 255, 255, 0.66)',
+    inkFill: 'rgba(255, 255, 255, 0.11)',
+    onInkPositive: '#7BE3B5',
+    onInkNegative: '#FFA982',
+    positive: '#4FD39B',
+    positiveSoft: '#10362A',
+    negative: '#FF8A5B',
+    negativeSoft: '#43200F',
+  },
+} as const;
+
+export type Theme = Record<keyof typeof Colors.light, string>;
+
+/** Each person gets one of these, so they are recognisable at a glance everywhere. */
+export const AvatarColors = [
+  '#E07A5F',
+  '#3D9A8B',
+  '#577590',
+  '#C9892B',
+  '#8A6FA8',
+  '#5E9C5A',
+  '#C05C7E',
+] as const;
+
+/** 4-point grid. Rows sit closer than groups, groups closer than sections. */
+export const Spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  /** Screen edge padding. */
+  edge: 20,
+  xl: 24,
+  xxl: 32,
+  xxxl: 48,
+} as const;
+
+export const Radius = {
+  /** Text fields. */
+  field: 16,
+  /** Grouped lists and cards. */
+  group: 20,
+  /** Hero cards. */
+  hero: 28,
+  pill: 999,
+} as const;
+
+/** Five sizes, three weights. Money uses `Type.display` or a strong weight. */
+export const Type = {
+  display: { fontSize: 40, lineHeight: 46, fontWeight: '700', letterSpacing: -0.8 },
+  title: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
+  body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
+  bodyStrong: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  small: { fontSize: 14, lineHeight: 19, fontWeight: '400' },
+  smallStrong: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  caption: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.2 },
+} as const;
+
+/** Digits line up in columns, so amounts are easy to compare. */
+export const Numeric = { fontVariant: ['tabular-nums'] } as const;
+
+/**
+ * Text inputs draw their own focus state (a border on the box around them), so
+ * the browser's focus ring is switched off on the web. Native has none.
+ */
+export const NoFocusRing = process.env.EXPO_OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
+
+/** Content never stretches wider than this, so tablets and the web stay readable. */
+export const MaxContentWidth = 560;

@@ -1,0 +1,77 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTheme } from '@/hooks/use-theme';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { queryClient } from '@/lib/query-client';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
+
+function RootNavigator() {
+  const { user, isLoading } = useAuth();
+  const theme = useTheme();
+  const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
+
+  useEffect(() => {
+    if (!isLoading) SplashScreen.hide();
+  }, [isLoading]);
+
+  // The splash screen stays up until we know whether someone is logged in.
+  if (isLoading) return null;
+
+  return (
+    <ThemeProvider
+      value={{
+        ...base,
+        colors: {
+          ...base.colors,
+          primary: theme.text,
+          background: theme.canvas,
+          card: theme.canvas,
+          text: theme.text,
+          border: theme.hairline,
+        },
+      }}>
+      <Stack
+        screenOptions={{
+          headerBackButtonDisplayMode: 'minimal',
+          headerTintColor: theme.text,
+          headerTitleStyle: { color: theme.text },
+          // The bar blends into the page instead of sitting on it as a separate strip.
+          headerStyle: { backgroundColor: theme.canvas },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: theme.canvas },
+        }}>
+        <Stack.Protected guard={user !== null}>
+          <Stack.Screen name="index" options={{ title: 'Trips' }} />
+          <Stack.Screen name="account" options={{ title: 'Account' }} />
+          <Stack.Screen name="new-trip" options={{ title: 'New trip' }} />
+          <Stack.Screen name="join-trip" options={{ title: 'Join a trip' }} />
+          <Stack.Screen name="trips/[tripId]/index" options={{ title: '' }} />
+          <Stack.Screen name="trips/[tripId]/members" options={{ title: 'People' }} />
+          <Stack.Screen name="trips/[tripId]/expense" options={{ title: 'Expense' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={user === null}>
+          {/* The first screen has no bar: nothing to go back to, and the brand leads. */}
+          <Stack.Screen name="login" options={{ headerShown: false }} />
+          <Stack.Screen name="register" options={{ title: 'Create account' }} />
+        </Stack.Protected>
+      </Stack>
+      <StatusBar style="auto" />
+    </ThemeProvider>
+  );
+}
