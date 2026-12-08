@@ -5,13 +5,13 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { BrandMark } from '@/components/brand-mark';
 import { Button } from '@/components/button';
-import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { APP_NAME } from '@/constants/app';
 import { Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api';
+import { showError } from '@/lib/notify';
 import { useAuth } from '@/lib/auth';
 import { useLogin } from '@/lib/queries';
 
@@ -22,18 +22,16 @@ export function LoginScreen() {
   const login = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
 
   function submit() {
     const parsed = loginSchema.safeParse({ email, password });
     if (!parsed.success) {
-      setProblem(parsed.error.issues[0]?.message ?? 'Check your details');
+      showError(parsed.error.issues[0]?.message ?? 'Check your details');
       return;
     }
-    setProblem(null);
     login.mutate(parsed.data, {
       onSuccess: signIn,
-      onError: (error) => setProblem(errorMessage(error)),
+      onError: (error) => showError(errorMessage(error)),
     });
   }
 
@@ -73,7 +71,6 @@ export function LoginScreen() {
           returnKeyType="go"
           onSubmitEditing={submit}
         />
-        {problem ? <Notice message={problem} /> : null}
       </View>
 
       <View style={styles.actions}>

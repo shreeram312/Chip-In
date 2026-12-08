@@ -7,13 +7,13 @@ import { Avatar, AvatarPalette } from '@/components/avatar';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Group, Row } from '@/components/group';
-import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ErrorState, LoadingState } from '@/components/screen-state';
 import { APP_NAME } from '@/constants/app';
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api';
+import { showError, showSuccess } from '@/lib/notify';
 import { useCurrentUser } from '@/lib/auth';
 import { useDecideMember, useTrip } from '@/lib/queries';
 
@@ -23,7 +23,6 @@ export function MembersScreen({ tripId }: { tripId: string }) {
   const trip = useTrip(tripId);
   const decide = useDecideMember(tripId);
   const [copied, setCopied] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
 
   if (trip.isError && !trip.data) {
     return <ErrorState message={errorMessage(trip.error)} onRetry={() => trip.refetch()} />;
@@ -46,10 +45,15 @@ export function MembersScreen({ tripId }: { tripId: string }) {
   }
 
   function respond(member: TripMember, action: 'approve' | 'reject') {
-    setProblem(null);
     decide.mutate(
       { userId: member.userId, action },
-      { onError: (error) => setProblem(errorMessage(error)) },
+      {
+        onSuccess: () =>
+          showSuccess(
+            action === 'approve' ? `${member.name} joined the trip` : `${member.name} was declined`,
+          ),
+        onError: (error) => showError(errorMessage(error)),
+      },
     );
   }
 
@@ -127,7 +131,6 @@ export function MembersScreen({ tripId }: { tripId: string }) {
               );
             })}
           </Group>
-          {problem ? <Notice message={problem} /> : null}
         </View>
       ) : null}
 

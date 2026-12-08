@@ -4,12 +4,12 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
-import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { Segmented } from '@/components/segmented';
 import { Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, errorMessage } from '@/lib/api';
+import { showError } from '@/lib/notify';
 import { useAuth, useCurrentUser } from '@/lib/auth';
 import { DEFAULT_AVATAR_LOOK, randomAvatarSeed } from '@/lib/avatar-art';
 import { useChangeAvatar } from '@/lib/queries';
@@ -25,7 +25,6 @@ export function AccountScreen() {
   const { preference, setPreference } = useThemePreference();
   // A change shows the moment it is made, while it is being saved.
   const [preview, setPreview] = useState<AvatarChoice | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
 
   const saved: AvatarChoice = {
     avatarSeed: user.avatarSeed,
@@ -34,12 +33,11 @@ export function AccountScreen() {
   const shown = preview ?? saved;
 
   function change(next: AvatarChoice) {
-    setProblem(null);
     setPreview(next);
     changeAvatar.mutate(next, {
       onSuccess: updateUser,
       // Saving failed, so go back to the avatar everyone else still sees.
-      onError: (error) => setProblem(errorMessage(error)),
+      onError: (error) => showError(errorMessage(error)),
       onSettled: () => setPreview(null),
     });
   }
@@ -83,7 +81,6 @@ export function AccountScreen() {
           loading={changeAvatar.isPending}
           onPress={() => change({ ...shown, avatarSeed: randomAvatarSeed() })}
         />
-        {problem ? <Notice message={problem} /> : null}
       </View>
 
       <View style={styles.avatarControls}>

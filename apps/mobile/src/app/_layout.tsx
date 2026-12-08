@@ -4,6 +4,8 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Toaster } from 'sonner-native';
 
 import { LaunchScreen } from '@/components/launch-screen';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -17,20 +19,24 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <ThemePreferenceProvider>
-      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-        <AuthProvider>
-          <RootNavigator />
-        </AuthProvider>
-      </PersistQueryClientProvider>
-    </ThemePreferenceProvider>
+    // The toasts need a gesture root so they can be swiped away.
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemePreferenceProvider>
+        <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+          <AuthProvider>
+            <RootNavigator />
+          </AuthProvider>
+        </PersistQueryClientProvider>
+      </ThemePreferenceProvider>
+    </GestureHandlerRootView>
   );
 }
 
 function RootNavigator() {
   const { user, isLoading } = useAuth();
   const theme = useTheme();
-  const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
+  const scheme = useColorScheme();
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
 
   // True for the moment it takes to read back the data saved on the phone.
   const restoring = useIsRestoring();
@@ -84,6 +90,15 @@ function RootNavigator() {
       )}
       {launching ? <LaunchScreen ready={!isLoading && !restoring && themeLoaded} onDone={finishLaunch} /> : null}
       <StatusBar style="auto" />
+      {/* Errors and confirmations slide in at the top of the screen, where they are seen. */}
+      <Toaster
+        position="top-center"
+        theme={scheme}
+        richColors
+        duration={4000}
+        swipeToDismissDirection="up"
+        visibleToasts={3}
+      />
     </ThemeProvider>
   );
 }

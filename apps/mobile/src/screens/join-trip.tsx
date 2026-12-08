@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { EmptyState } from '@/components/screen-state';
 import { TextField } from '@/components/text-field';
@@ -11,6 +10,7 @@ import { Spacing, Type } from '@/constants/theme';
 import { useCloseScreen } from '@/hooks/use-close-screen';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api';
+import { showError } from '@/lib/notify';
 import { useJoinTrip } from '@/lib/queries';
 
 export function JoinTripScreen() {
@@ -18,19 +18,17 @@ export function JoinTripScreen() {
   const close = useCloseScreen('/');
   const joinTrip = useJoinTrip();
   const [code, setCode] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
   const [requested, setRequested] = useState<JoinResponse | null>(null);
 
   function submit() {
     const parsed = joinTripSchema.safeParse({ code });
     if (!parsed.success) {
-      setProblem(parsed.error.issues[0]?.message ?? 'Check the code');
+      showError(parsed.error.issues[0]?.message ?? 'Check the code');
       return;
     }
-    setProblem(null);
     joinTrip.mutate(parsed.data, {
       onSuccess: setRequested,
-      onError: (error) => setProblem(errorMessage(error)),
+      onError: (error) => showError(errorMessage(error)),
     });
   }
 
@@ -70,7 +68,6 @@ export function JoinTripScreen() {
           onSubmitEditing={submit}
           style={styles.code}
         />
-        {problem ? <Notice message={problem} /> : null}
       </View>
       <Button testID="submit" title="Ask to join" onPress={submit} loading={joinTrip.isPending} />
     </Screen>

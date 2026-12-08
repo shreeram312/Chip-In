@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { Segmented } from '@/components/segmented';
 import { TextField } from '@/components/text-field';
 import { Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api';
+import { showError } from '@/lib/notify';
 import { useAuth } from '@/lib/auth';
 import { useRegister } from '@/lib/queries';
 
@@ -20,19 +20,17 @@ export function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [avatarLook, setAvatarLook] = useState<AvatarLook>('man');
-  const [problem, setProblem] = useState<string | null>(null);
   const theme = useTheme();
 
   function submit() {
     const parsed = registerSchema.safeParse({ name, email, password, avatarLook });
     if (!parsed.success) {
-      setProblem(parsed.error.issues[0]?.message ?? 'Check your details');
+      showError(parsed.error.issues[0]?.message ?? 'Check your details');
       return;
     }
-    setProblem(null);
     register.mutate(parsed.data, {
       onSuccess: signIn,
-      onError: (error) => setProblem(errorMessage(error)),
+      onError: (error) => showError(errorMessage(error)),
     });
   }
 
@@ -85,7 +83,6 @@ export function RegisterScreen() {
             You get a random face your friends will see. You can change it any time.
           </Text>
         </View>
-        {problem ? <Notice message={problem} /> : null}
       </View>
       <Button testID="submit" title="Create account" onPress={submit} loading={register.isPending} />
     </Screen>

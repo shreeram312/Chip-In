@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api';
+import { showError } from '@/lib/notify';
 import { useCreateTrip } from '@/lib/queries';
 
 export function NewTripScreen() {
@@ -17,20 +17,18 @@ export function NewTripScreen() {
   const router = useRouter();
   const createTrip = useCreateTrip();
   const [name, setName] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
 
   function submit() {
     const parsed = createTripSchema.safeParse({ name });
     if (!parsed.success) {
-      setProblem(parsed.error.issues[0]?.message ?? 'Check the name');
+      showError(parsed.error.issues[0]?.message ?? 'Check the name');
       return;
     }
-    setProblem(null);
     createTrip.mutate(parsed.data, {
       // Replace this form with the new trip, so Back returns to the list.
       onSuccess: (trip) =>
         router.replace({ pathname: '/trips/[tripId]', params: { tripId: trip.id } }),
-      onError: (error) => setProblem(errorMessage(error)),
+      onError: (error) => showError(errorMessage(error)),
     });
   }
 
@@ -54,7 +52,6 @@ export function NewTripScreen() {
           returnKeyType="done"
           onSubmitEditing={submit}
         />
-        {problem ? <Notice message={problem} /> : null}
       </View>
       <Button testID="submit" title="Create trip" onPress={submit} loading={createTrip.isPending} />
     </Screen>

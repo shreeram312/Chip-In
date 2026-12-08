@@ -13,7 +13,6 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
-import { Notice } from '@/components/notice';
 import { PeoplePicker } from '@/components/people-picker';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
@@ -21,6 +20,7 @@ import { InputType, NoFocusRing, Numeric, Radius, Spacing, Type } from '@/consta
 import { useCloseScreen } from '@/hooks/use-close-screen';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api';
+import { showError, showSuccess } from '@/lib/notify';
 import { confirmAction } from '@/lib/confirm';
 import { useDeleteExpense, useSaveExpense } from '@/lib/queries';
 import { describePlan, PayerAmounts } from '@/screens/expense/payer-amounts';
@@ -60,7 +60,6 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
     existing ? existing.shares.map((share) => share.userId) : members.map((m) => m.userId),
   );
   const [spentOn, setSpentOn] = useState(existing?.spentOn ?? todayIso());
-  const [problem, setProblem] = useState<string | null>(null);
 
   const amountPaise = parseRupeesToPaise(amount);
   const everyoneIn = participantIds.length === members.length;
@@ -99,15 +98,15 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
 
   function submit() {
     if (amountPaise === null) {
-      setProblem('Enter the amount, like 1200 or 1200.50');
+      showError('Enter the amount, like 1200 or 1200.50');
       return;
     }
     if (severalPaid && payers.length < 2) {
-      setProblem('Tick everyone who paid, or switch back to one person.');
+      showError('Tick everyone who paid, or switch back to one person.');
       return;
     }
     if (hasInvalidAmount || plan.status !== 'ok') {
-      setProblem(describePlan(plan, payers, myId, amountPaise, hasInvalidAmount).text);
+      showError(describePlan(plan, payers, myId, amountPaise, hasInvalidAmount).text);
       return;
     }
     const parsed = expenseInputSchema.safeParse({
@@ -118,14 +117,16 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
       spentOn,
     });
     if (!parsed.success) {
-      setProblem(parsed.error.issues[0]?.message ?? 'Check the details');
+      showError(parsed.error.issues[0]?.message ?? 'Check the details');
       return;
     }
-    setProblem(null);
     // The form stays open until the save succeeds, so nothing typed is lost on failure.
     save.mutate(parsed.data, {
-      onSuccess: close,
-      onError: (error) => setProblem(errorMessage(error)),
+      onSuccess: () => {
+        showSuccess(existing ? 'Changes saved' : 'Expense added');
+        close();
+      },
+      onError: (error) => showError(errorMessage(error)),
     });
   }
 
@@ -138,10 +139,12 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
       destructive: true,
     });
     if (!confirmed) return;
-    setProblem(null);
     remove.mutate(existing.id, {
-      onSuccess: close,
-      onError: (error) => setProblem(errorMessage(error)),
+      onSuccess: () => {
+        showSuccess('Expense deleted');
+        close();
+      },
+      onError: (error) => showError(errorMessage(error)),
     });
   }
 
@@ -274,8 +277,6 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
           />
         </View>
       </View>
-
-      {problem ? <Notice message={problem} /> : null}
 
       {existing ? (
         <Button
