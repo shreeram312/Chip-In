@@ -9,8 +9,9 @@ type Props = {
   onPress: () => void;
   /**
    * primary: the one main action on a screen (the accent colour).
-   * secondary: a quieter filled button. ghost: text only.
-   * danger: a destructive action. onInk: for use on the dark hero cards.
+   * secondary: any other action, outlined so it still clearly reads as a button.
+   * ghost: text only, for the rare action that should barely show.
+   * danger: a destructive action, in red. onInk: for use on the dark hero cards.
    */
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'onInk';
   size?: 'large' | 'medium' | 'small';
@@ -33,11 +34,11 @@ export function Button({
 }: Props) {
   const theme = useTheme();
   const palette = {
-    primary: { background: theme.accent, text: theme.onAccent },
-    secondary: { background: theme.fill, text: theme.text },
-    ghost: { background: 'transparent', text: theme.text },
-    danger: { background: theme.negativeSoft, text: theme.negative },
-    onInk: { background: theme.inkFill, text: theme.onInk },
+    primary: { background: theme.accent, text: theme.onAccent, border: theme.accent },
+    secondary: { background: theme.surface, text: theme.text, border: theme.outline },
+    ghost: { background: 'transparent', text: theme.text, border: 'transparent' },
+    danger: { background: theme.negativeSoft, text: theme.negative, border: theme.negativeOutline },
+    onInk: { background: theme.inkFill, text: theme.onInk, border: 'transparent' },
   }[variant];
   const inactive = disabled || loading;
 
@@ -52,7 +53,7 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         styles[size],
-        { backgroundColor: palette.background },
+        { backgroundColor: palette.background, borderColor: palette.border },
         pressed ? styles.pressed : null,
         disabled ? styles.disabled : null,
       ]}>
@@ -78,6 +79,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.sm,
+    borderWidth: 1.5,
     borderRadius: Radius.pill,
   },
   large: { minHeight: 56, paddingHorizontal: Spacing.edge },

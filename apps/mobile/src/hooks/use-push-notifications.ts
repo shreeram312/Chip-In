@@ -7,7 +7,7 @@ import { listenForPushes, registerForPush } from '@/lib/push';
 /**
  * Hooks the logged-in person up to push notifications: registers this phone,
  * refreshes what is on screen when a notification arrives, and opens the
- * expense when one is tapped.
+ * trip when one is tapped.
  *
  * @param userId The logged-in person, or null when logged out.
  * @param ready  True once the app's screens are showing and can be navigated.
@@ -27,11 +27,10 @@ export function usePushNotifications(userId: string | null, ready: boolean) {
 
     return listenForPushes({
       onReceived: () => void refresh(),
-      onTapped: ({ tripId, expenseId }) => {
+      onTapped: ({ tripId }) => {
         void refresh();
-        // The trip goes underneath, so Back from the expense lands on the trip.
+        // Open the trip, where the new expense is at the top of the list.
         router.push({ pathname: '/trips/[tripId]', params: { tripId } });
-        router.push({ pathname: '/trips/[tripId]/expense', params: { tripId, expenseId } });
       },
     });
   }, [userId, ready, router, queryClient]);

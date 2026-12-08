@@ -108,7 +108,7 @@ export function MembersScreen({ tripId }: { tripId: string }) {
                       <Button
                         testID={`reject-${member.name}`}
                         title="Decline"
-                        variant="ghost"
+                        variant="secondary"
                         size="small"
                         disabled={busy}
                         onPress={() => respond(member, 'reject')}

@@ -148,7 +148,7 @@ If the shape of an API response changes, bump `SAVED_DATA_VERSION` in
 ## Push notifications
 
 When someone adds an expense, everyone else on the trip gets a notification; tapping it opens
-that expense. The API keeps each phone's push token (`push_tokens`) and sends through Expo's push
+the trip. The API keeps each phone's push token (`push_tokens`) and sends through Expo's push
 service; the app registers the phone after login and removes it on log out.
 
 Notifications only arrive in a real build of the app, not in Expo Go on Android and not in the web

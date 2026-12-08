@@ -14,13 +14,14 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { Notice } from '@/components/notice';
-import { PersonChip } from '@/components/person-chip';
+import { PeoplePicker } from '@/components/people-picker';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { InputType, NoFocusRing, Numeric, Radius, Spacing, Type } from '@/constants/theme';
 import { useCloseScreen } from '@/hooks/use-close-screen';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api';
+import { confirmAction } from '@/lib/confirm';
 import { useDeleteExpense, useSaveExpense } from '@/lib/queries';
 import { describePlan, PayerAmounts } from '@/screens/expense/payer-amounts';
 import { formatDay, shiftDays, todayIso } from '@/utils/dates';
@@ -60,7 +61,6 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
   );
   const [spentOn, setSpentOn] = useState(existing?.spentOn ?? todayIso());
   const [problem, setProblem] = useState<string | null>(null);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const amountPaise = parseRupeesToPaise(amount);
   const everyoneIn = participantIds.length === members.length;
@@ -81,16 +81,11 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
   );
   const busy = save.isPending || remove.isPending;
   const isToday = spentOn >= todayIso();
-
-  function pressPayer(userId: string) {
-    if (!severalPaid) {
-      setPayerIds([userId]);
-      return;
-    }
-    setPayerIds((current) =>
-      current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
-    );
-  }
+  const people = members.map((member) => ({
+    id: member.userId,
+    name: member.name,
+    label: member.userId === myId ? 'You' : member.name,
+  }));
 
   function toggleSeveralPaid() {
     if (severalPaid) {
@@ -101,11 +96,6 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
     setSeveralPaid(!severalPaid);
   }
 
-  function toggleParticipant(userId: string) {
-    setParticipantIds((current) =>
-      current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
-    );
-  }
 
   function submit() {
     if (amountPaise === null) {
@@ -139,20 +129,37 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
     });
   }
 
-  function deleteExpense() {
+  async function deleteExpense() {
     if (!existing) return;
+    const confirmed = await confirmAction({
+      title: 'Delete this expense?',
+      message: `“${existing.description}” will be removed for everyone on the trip. This cannot be undone.`,
+      confirmLabel: 'Delete',
+      destructive: true,
+    });
+    if (!confirmed) return;
     setProblem(null);
     remove.mutate(existing.id, {
       onSuccess: close,
-      onError: (error) => {
-        setConfirmingDelete(false);
-        setProblem(errorMessage(error));
-      },
+      onError: (error) => setProblem(errorMessage(error)),
     });
   }
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        // Pinned under the form and lifted above the keyboard, so it can be
+        // tapped straight after typing the amount.
+        <View style={styles.grow}>
+          <Button
+            testID="save"
+            title={existing ? 'Save changes' : 'Add expense'}
+            onPress={submit}
+            loading={save.isPending}
+            disabled={busy}
+          />
+        </View>
+      }>
       {/* The amount is the point of the screen, so it is the biggest thing on it. */}
       <View style={[styles.amountCard, { backgroundColor: theme.surface }]}>
         <Text style={[Type.smallStrong, { color: theme.textSecondary }]}>Amount</Text>
@@ -192,22 +199,14 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
       />
 
       <View style={styles.group}>
-        <Text style={[Type.smallStrong, { color: theme.textSecondary }]}>
-          {severalPaid ? 'Who paid? Tick everyone who did' : 'Who paid?'}
-        </Text>
-        <View style={styles.chips}>
-          {members.map((member) => (
-            <PersonChip
-              key={member.userId}
-              testID={`paid-by-${member.name}`}
-              id={member.userId}
-              name={member.name}
-              label={member.userId === myId ? 'You' : member.name}
-              selected={payerIds.includes(member.userId)}
-              onPress={() => pressPayer(member.userId)}
-            />
-          ))}
-        </View>
+        <PeoplePicker
+          testID="paid-by"
+          label={severalPaid ? 'Who paid? Pick everyone who did' : 'Who paid?'}
+          people={people}
+          selectedIds={payerIds}
+          onChange={setPayerIds}
+          multiple={severalPaid}
+        />
         {askAmounts ? (
           <PayerAmounts
             payers={payers}
@@ -235,20 +234,14 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
       </View>
 
       <View style={styles.group}>
-        <Text style={[Type.smallStrong, { color: theme.textSecondary }]}>Split between</Text>
-        <View style={styles.chips}>
-          {members.map((member) => (
-            <PersonChip
-              key={member.userId}
-              testID={`split-${member.name}`}
-              id={member.userId}
-              name={member.name}
-              label={member.userId === myId ? 'You' : member.name}
-              selected={participantIds.includes(member.userId)}
-              onPress={() => toggleParticipant(member.userId)}
-            />
-          ))}
-        </View>
+        <PeoplePicker
+          testID="split"
+          label="Split between"
+          people={people}
+          selectedIds={participantIds}
+          onChange={setParticipantIds}
+          multiple
+        />
         <Text
           testID="split-summary"
           style={[
@@ -284,51 +277,16 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
 
       {problem ? <Notice message={problem} /> : null}
 
-      <View style={styles.actions}>
+      {existing ? (
         <Button
-          testID="save"
-          title={existing ? 'Save changes' : 'Add expense'}
-          onPress={submit}
-          loading={save.isPending}
+          testID="delete"
+          title="Delete this expense"
+          icon="trash"
+          variant="danger"
+          loading={remove.isPending}
           disabled={busy}
+          onPress={deleteExpense}
         />
-        {existing && !confirmingDelete ? (
-          <Button
-            testID="delete"
-            title="Delete this expense"
-            icon="trash"
-            variant="ghost"
-            disabled={busy}
-            onPress={() => setConfirmingDelete(true)}
-          />
-        ) : null}
-      </View>
-
-      {existing && confirmingDelete ? (
-        <View style={styles.group}>
-          <Notice message="Delete this expense for everyone on the trip? This cannot be undone." />
-          <View style={styles.confirm}>
-            <View style={styles.grow}>
-              <Button
-                testID="delete-cancel"
-                title="Keep it"
-                variant="secondary"
-                disabled={busy}
-                onPress={() => setConfirmingDelete(false)}
-              />
-            </View>
-            <View style={styles.grow}>
-              <Button
-                testID="delete-confirm"
-                title="Delete"
-                icon="trash"
-                variant="danger"
-                loading={remove.isPending}
-                onPress={deleteExpense}
-              />
-            </View>
-          </View>
-        </View>
       ) : null}
     </Screen>
   );
@@ -387,7 +345,6 @@ const styles = StyleSheet.create({
   amountRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   amountInput: { flex: 1, minWidth: 0, paddingVertical: Spacing.xs },
   group: { gap: Spacing.md },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   inlineAction: { alignSelf: 'flex-start' },
   date: {
     flexDirection: 'row',
@@ -403,8 +360,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: Radius.pill,
   },
-  actions: { gap: Spacing.sm },
-  confirm: { flexDirection: 'row', gap: Spacing.md },
   grow: { flex: 1 },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.35 },

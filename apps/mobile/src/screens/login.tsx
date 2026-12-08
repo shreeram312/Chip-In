@@ -81,7 +81,7 @@ export function LoginScreen() {
         <Button
           testID="go-register"
           title="New here? Create an account"
-          variant="ghost"
+          variant="secondary"
           onPress={() => router.push('/register')}
         />
       </View>

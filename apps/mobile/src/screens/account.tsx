@@ -84,7 +84,7 @@ export function AccountScreen() {
         {problem ? <Notice message={problem} /> : null}
       </View>
 
-      <Button testID="log-out" title="Log out" icon="logout" variant="ghost" onPress={signOut} />
+      <Button testID="log-out" title="Log out" icon="logout" variant="secondary" onPress={signOut} />
     </Screen>
   );
 }

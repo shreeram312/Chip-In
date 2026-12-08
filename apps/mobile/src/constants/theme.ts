@@ -17,6 +17,8 @@ export const Colors = {
     textSecondary: '#5A6764',
     textTertiary: '#8B9592',
     hairline: 'rgba(16, 33, 31, 0.09)',
+    /** The edge of a button that is not filled with the accent. */
+    outline: 'rgba(16, 33, 31, 0.22)',
     accent: '#FFB627',
     onAccent: '#10211F',
     accentSoft: '#FFF0CC',
@@ -32,6 +34,7 @@ export const Colors = {
     positiveSoft: '#DCF2E7',
     negative: '#C9400D',
     negativeSoft: '#FBE4D8',
+    negativeOutline: 'rgba(201, 64, 13, 0.45)',
   },
   dark: {
     canvas: '#0B100F',
@@ -42,6 +45,7 @@ export const Colors = {
     textSecondary: '#A4AFAC',
     textTertiary: '#727D7A',
     hairline: 'rgba(255, 255, 255, 0.10)',
+    outline: 'rgba(255, 255, 255, 0.24)',
     accent: '#FFB627',
     onAccent: '#10211F',
     accentSoft: '#3B2F0F',
@@ -55,6 +59,7 @@ export const Colors = {
     positiveSoft: '#10362A',
     negative: '#FF8A5B',
     negativeSoft: '#43200F',
+    negativeOutline: 'rgba(255, 138, 91, 0.5)',
   },
 } as const;
 
