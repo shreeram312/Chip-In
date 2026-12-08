@@ -45,6 +45,7 @@ model User {
   expensesCreated Expense[]
   payments        ExpensePayment[]
   shares          ExpenseShare[]
+  pushTokens      PushToken[]
 
   @@map("users")
 }
@@ -128,4 +129,19 @@ model ExpenseShare {
   @@id([expenseId, userId])
   @@index([userId])
   @@map("expense_shares")
+}
+
+/// A phone that has agreed to receive notifications for a person. One row per
+/// phone; a person with two phones has two rows.
+model PushToken {
+  /// Issued by Expo's push service. Identifies one installation of the app.
+  token     String   @id
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_tokens")
 }

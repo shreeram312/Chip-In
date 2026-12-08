@@ -129,3 +129,13 @@ export type JoinResponse = {
 export type ApiError = {
   error: string;
 };
+
+/**
+ * What rides along with a push notification, so that tapping it can open the
+ * right screen. Only one kind exists so far.
+ */
+export type PushData = {
+  type: "expense-added";
+  tripId: string;
+  expenseId: string;
+};

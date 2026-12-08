@@ -2,6 +2,7 @@ import type { AuthResponse, User } from '@repo/shared';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import { api, setAuthToken, setUnauthorizedHandler } from '@/lib/api';
+import { unregisterFromPush } from '@/lib/push';
 import { forgetSavedData } from '@/lib/query-client';
 import { clearSession, loadSession, saveSession } from '@/lib/session-storage';
 
@@ -39,6 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function signOut() {
+    // Stop this phone's notifications first, while the login is still valid.
+    void unregisterFromPush();
     setAuthToken(null);
     setSession(null);
     // Drop everything the previous person loaded, in memory and saved on the

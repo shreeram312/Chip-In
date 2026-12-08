@@ -10,4 +10,8 @@ if (!existsSync(".env.test")) {
   process.exit(1);
 }
 process.loadEnvFile(".env.test");
-execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], { stdio: "inherit", env: process.env });
+// Migrations prefer a direct-connection URL when one is set. Make sure a stray
+// one in the shell can never send the test migrations to a real database.
+const env = { ...process.env };
+delete env.DATABASE_URL_UNPOOLED;
+execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], { stdio: "inherit", env });

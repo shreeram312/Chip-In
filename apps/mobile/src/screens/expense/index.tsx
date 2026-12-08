@@ -48,6 +48,9 @@ export function ExpenseScreen({ tripId, expenseId }: Props) {
   if (!trip.data || !expenses.data) return <LoadingState />;
 
   const existing = listed ?? opened;
+  // Opened from a notification, the expense can be newer than the cached list.
+  // Wait for the list to refresh before deciding that it does not exist.
+  if (expenseId && !existing && expenses.isFetching) return <LoadingState />;
   // It was already gone when this screen opened (someone else removed it).
   if (expenseId && !existing) {
     return (

@@ -1,0 +1,15 @@
+# Keep the image small and keep secrets out of it: configuration comes from
+# the host's environment variables, never from files copied in.
+.git
+.claude
+.turbo
+.neon
+**/node_modules
+**/dist
+**/.turbo
+**/.env
+**/.env.*
+**/*firebase-adminsdk*.json
+apps/api/src/generated
+apps/mobile/*
+!apps/mobile/package.json

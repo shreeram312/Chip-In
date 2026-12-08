@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 
 import { LaunchScreen } from '@/components/launch-screen';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { useTheme } from '@/hooks/use-theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { persistOptions, queryClient } from '@/lib/query-client';
@@ -32,6 +33,7 @@ function RootNavigator() {
   const restoring = useIsRestoring();
   const [launching, setLaunching] = useState(true);
   const finishLaunch = useCallback(() => setLaunching(false), []);
+  usePushNotifications(user?.id ?? null, !isLoading && !restoring);
 
   return (
     <ThemeProvider

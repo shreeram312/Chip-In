@@ -12,9 +12,12 @@ import type {
 } from "@repo/shared";
 import { createApp } from "./app";
 import { prisma } from "./db";
+import type { PushMessage } from "./lib/push";
 
 let baseUrl = "";
 let close: () => Promise<void>;
+/** Every notification the server tried to send, instead of really sending it. */
+const sentPushes: PushMessage[] = [];
 
 before(async () => {
   // These tests delete every row, so they refuse to run anywhere but a database
@@ -22,13 +25,18 @@ before(async () => {
   const database = new URL(process.env.DATABASE_URL ?? "postgresql://unset/").pathname;
   assert.match(database, /_test$/, "tests must run against the test database");
   await prisma.$transaction([
+    prisma.pushToken.deleteMany(),
     prisma.expenseShare.deleteMany(),
     prisma.expense.deleteMany(),
     prisma.tripMember.deleteMany(),
     prisma.trip.deleteMany(),
     prisma.user.deleteMany(),
   ]);
-  const server = createApp().listen(0);
+  const server = createApp({
+    sendPush: async (messages) => {
+      sentPushes.push(...messages);
+    },
+  }).listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   close = () => new Promise((resolve) => server.close(() => resolve()));
@@ -329,6 +337,83 @@ test("a trip from sign-up to settling up", async (t) => {
       token: chetan.token,
     });
     assert.equal(removed.status, 204);
+  });
+
+  await t.test("adding an expense notifies everyone else on the trip", async () => {
+    const register = (token: string, pushToken: string) =>
+      call("POST", "/push-tokens", { token, body: { token: pushToken } });
+    // Asha has two phones. Dev was rejected from the trip, so must hear nothing.
+    assert.equal((await register(asha.token, "ExponentPushToken[asha-phone]")).status, 204);
+    await register(asha.token, "ExponentPushToken[asha-tablet]");
+    await register(bala.token, "ExponentPushToken[bala-phone]");
+    await register(chetan.token, "ExponentPushToken[chetan-phone]");
+    await register(dev.token, "ExponentPushToken[dev-phone]");
+    assert.equal((await register(asha.token, "not-a-token")).status, 400);
+    assert.equal((await call("POST", "/push-tokens", { body: { token: "ExponentPushToken[x]" } })).status, 401);
+
+    sentPushes.length = 0;
+    const added = await call<Expense>("POST", `/trips/${trip.id}/expenses`, {
+      token: bala.token,
+      body: {
+        description: "Chai",
+        amountPaise: 12000,
+        payments: [{ userId: bala.user.id, amountPaise: 12000 }],
+        participantIds: [asha.user.id, bala.user.id, chetan.user.id],
+        spentOn: "2026-12-30",
+      },
+    });
+    assert.equal(added.status, 201);
+
+    // Notifications go out after the reply, so give them a moment to arrive.
+    for (let waited = 0; sentPushes.length < 3 && waited < 5000; waited += 50) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    // Everyone on the trip except Bala, who added it; one per phone.
+    assert.deepEqual(sentPushes.map((push) => push.to).sort(), [
+      "ExponentPushToken[asha-phone]",
+      "ExponentPushToken[asha-tablet]",
+      "ExponentPushToken[chetan-phone]",
+    ]);
+    assert.equal(sentPushes[0]?.title, "Konkan 2026");
+    assert.equal(sentPushes[0]?.body, "Bala added Chai · ₹120");
+    // Enough for the app to open this exact expense when the notification is tapped.
+    assert.deepEqual(sentPushes[0]?.data, {
+      type: "expense-added",
+      tripId: trip.id,
+      expenseId: added.body.id,
+    });
+
+    // Logging out on a phone stops its notifications; only your own phone can be removed.
+    const remove = (token: string, pushToken: string) =>
+      call("DELETE", "/push-tokens", { token, body: { token: pushToken } });
+    await remove(chetan.token, "ExponentPushToken[asha-phone]");
+    assert.equal((await remove(asha.token, "ExponentPushToken[asha-tablet]")).status, 204);
+    // A phone handed to someone else moves to the account now logged in on it.
+    await register(chetan.token, "ExponentPushToken[bala-phone]");
+
+    sentPushes.length = 0;
+    const second = await call<Expense>("POST", `/trips/${trip.id}/expenses`, {
+      token: asha.token,
+      body: {
+        description: "Water",
+        amountPaise: 4000,
+        payments: [{ userId: asha.user.id, amountPaise: 4000 }],
+        participantIds: [asha.user.id],
+      },
+    });
+    for (let waited = 0; sentPushes.length < 2 && waited < 5000; waited += 50) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    // Bala's old phone now belongs to Chetan, so Chetan gets two and Bala none.
+    assert.deepEqual(sentPushes.map((push) => push.to).sort(), [
+      "ExponentPushToken[bala-phone]",
+      "ExponentPushToken[chetan-phone]",
+    ]);
+
+    // Clean up so the tests below see the same trip as before.
+    for (const expense of [added.body, second.body]) {
+      await call("DELETE", `/trips/${trip.id}/expenses/${expense.id}`, { token: asha.token });
+    }
   });
 
   await t.test("only whoever added or paid it, or the owner, can change an expense", async () => {

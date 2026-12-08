@@ -27,6 +27,13 @@ export const avatarSchema = z.object({
 });
 export type AvatarInput = z.infer<typeof avatarSchema>;
 
+/** A phone signing up to receive push notifications. */
+export const pushTokenSchema = z.object({
+  // Issued by Expo's push service, e.g. ExponentPushToken[xxxxxxxx].
+  token: z.string().regex(/^Expo(nent)?PushToken\[[A-Za-z0-9_-]+\]$/, "That is not a push token"),
+});
+export type PushTokenInput = z.infer<typeof pushTokenSchema>;
+
 export const createTripSchema = z.object({
   name: z.string().trim().min(1, "Give the trip a name").max(60, "Name is too long"),
 });

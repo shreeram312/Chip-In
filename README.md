@@ -77,12 +77,24 @@ Scan the QR code with Expo Go, or press `w` for the web version.
 In development the app looks for the API on port 4100 of the computer running `pnpm dev:mobile`,
 so a phone on the same Wi-Fi works with no extra setup.
 
-For the actual trip the API has to be somewhere everyone can reach. `pnpm build` bundles it into
-`apps/api/dist/index.js`, and `pnpm --filter @repo/api start` runs that with plain Node. Deploy it,
-then point the app at it:
+### The hosted API
+
+The API runs on Railway (project `chip-in`, service `api`, Southeast Asia region, next to the
+database) at `https://api-production-95eef996.up.railway.app`. Builds of the app made with EAS use
+that address (`EXPO_PUBLIC_API_URL` in `apps/mobile/eas.json`).
+
+To deploy a new version, from the repo root:
 
 ```bash
-EXPO_PUBLIC_API_URL=https://your-api.example.com pnpm dev:mobile
+npx @railway/cli@latest up --service api
+```
+
+Railway builds the `Dockerfile`, which on start applies any new database migrations and then
+serves requests. Its settings (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `JWT_SECRET`) live in
+Railway, not in the repo. To try the app in development against the hosted API instead of a local one:
+
+```bash
+EXPO_PUBLIC_API_URL=https://api-production-95eef996.up.railway.app pnpm dev:mobile
 ```
 
 ## Everyday commands
@@ -120,6 +132,7 @@ All routes except register and login need `Authorization: Bearer <token>`.
 | `GET` / `POST /trips/:tripId/expenses` | List and add expenses. `payments` lists who paid how much; the amounts must add up to the total |
 | `PUT` / `DELETE /trips/:tripId/expenses/:expenseId` | Change or remove one (whoever added it, anyone who paid towards it, or the owner) |
 | `GET /trips/:tripId/balances` | Totals per person and who pays whom |
+| `POST` / `DELETE /push-tokens` | Start / stop sending your notifications to a phone |
 
 ## Caching and offline
 
@@ -130,6 +143,25 @@ the top says when what is shown may be out of date. Logging out wipes the saved 
 
 If the shape of an API response changes, bump `SAVED_DATA_VERSION` in
 `apps/mobile/src/lib/query-client.ts` so older saved data is discarded.
+
+## Push notifications
+
+When someone adds an expense, everyone else on the trip gets a notification; tapping it opens
+that expense. The API keeps each phone's push token (`push_tokens`) and sends through Expo's push
+service; the app registers the phone after login and removes it on log out.
+
+Notifications only arrive in a real build of the app, not in Expo Go on Android and not in the web
+version. The app is linked to the Expo project `@shreeram312/chip-in`, with the Android package
+name `com.shreeram312.chipin` and build profiles in `apps/mobile/eas.json`. What is still needed
+before a build can receive notifications, all run from `apps/mobile`:
+
+1. Firebase (Android) is set up: `apps/mobile/google-services.json` is in the repo and the Firebase
+   service account key is uploaded to the Expo project. That key file is a secret and is ignored
+   by git.
+2. Build an installable APK to share with the group:
+   `npx eas-cli@latest build --profile preview --platform android`
+3. iPhone later: needs a paid Apple Developer account and an `ios.bundleIdentifier` in `app.json`;
+   `eas build` then offers to set up the push key.
 
 ## Design
 

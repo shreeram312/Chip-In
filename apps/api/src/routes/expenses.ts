@@ -11,6 +11,7 @@ import { Router } from "express";
 import { prisma } from "../db";
 import { HttpError } from "../lib/http-error";
 import { approvedMemberIds, requireApprovedMember, uuidParam } from "../lib/membership";
+import { notifyExpenseAdded, type PushSender } from "../lib/push";
 import { requireAuth } from "../middleware/auth";
 
 // Mounted at /trips, alongside the trip routes.
@@ -92,6 +93,13 @@ expensesRouter.post("/:tripId/expenses", async (req, res) => {
     include: expenseInclude,
   });
   res.status(201).json(toExpense(row));
+
+  // Tell the others on the trip. This happens after the reply has gone out, so
+  // a slow or failing push service never delays or breaks adding an expense.
+  const sendPush = req.app.locals.sendPush as PushSender;
+  notifyExpenseAdded(sendPush, row, req.userId).catch((error) => {
+    console.error("Could not send expense notifications", error);
+  });
 });
 
 /**
