@@ -1,12 +1,13 @@
 import type { TripMember } from '@repo/shared';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar, AvatarPalette } from '@/components/avatar';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Group, Row } from '@/components/group';
+import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { ErrorState, LoadingState } from '@/components/screen-state';
 import { APP_NAME } from '@/constants/app';
@@ -34,14 +35,24 @@ export function MembersScreen({ tripId }: { tripId: string }) {
   async function copyCode() {
     await Clipboard.setStringAsync(code);
     setCopied(true);
+    showSuccess(`Code ${code} copied`);
     setTimeout(() => setCopied(false), 2000);
   }
 
   function shareCode() {
+    // The code sits on a line of its own, so a friend can long-press it in
+    // WhatsApp or Messages and copy exactly the code. The app's Paste button
+    // also finds it if they copy the whole message.
+    const message = [
+      `Join my trip “${name}” on ${APP_NAME}.`,
+      '',
+      'Trip code:',
+      code,
+      '',
+      `Open ${APP_NAME}, tap “Join with code” and paste it.`,
+    ].join('\n');
     // Dismissing the share sheet is not an error worth reporting.
-    Share.share({
-      message: `Join “${name}” on ${APP_NAME}. Open the app, tap “Join with code” and enter ${code}`,
-    }).catch(() => {});
+    Share.share({ message }).catch(() => {});
   }
 
   function respond(member: TripMember, action: 'approve' | 'reject') {
@@ -62,9 +73,18 @@ export function MembersScreen({ tripId }: { tripId: string }) {
     <Screen onReload={() => trip.refetch()} refreshFailed={trip.isError}>
       <View style={[styles.hero, { backgroundColor: theme.ink }]}>
         <Text style={[Type.smallStrong, { color: theme.onInkMuted }]}>Trip code</Text>
-        <Text testID="trip-code" selectable style={[styles.code, { color: theme.accent }]}>
-          {code}
-        </Text>
+        {/* Tapping the code copies it. */}
+        <Pressable
+          testID="trip-code"
+          accessibilityRole="button"
+          accessibilityLabel={`Trip code ${code.split('').join(' ')}. Tap to copy`}
+          onPress={() => void copyCode()}
+          style={({ pressed }) => [styles.codeRow, pressed ? styles.pressed : null]}>
+          <Text selectable style={[styles.code, { color: theme.accent }]}>
+            {code}
+          </Text>
+          <Icon name={copied ? 'check' : 'copy'} size={22} color={theme.onInkMuted} />
+        </Pressable>
         <Text style={[Type.small, { color: theme.onInkMuted }]}>
           Friends tap “Join with code” and enter this.{' '}
           {myRole === 'owner'
@@ -154,7 +174,9 @@ export function MembersScreen({ tripId }: { tripId: string }) {
 
 const styles = StyleSheet.create({
   hero: { padding: Spacing.xl, gap: Spacing.sm, borderRadius: Radius.hero, borderCurve: 'continuous' },
+  codeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, alignSelf: 'flex-start' },
   code: { fontSize: 40, lineHeight: 48, fontWeight: '700', letterSpacing: 8 },
+  pressed: { opacity: 0.7 },
   buttons: { flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.md },
   grow: { flex: 1 },
   section: { gap: Spacing.md },

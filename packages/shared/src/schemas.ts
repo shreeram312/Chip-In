@@ -49,6 +49,27 @@ export const tripPhotoSchema = z.object({
 export type TripPhotoInput = z.infer<typeof tripPhotoSchema>;
 
 export const TRIP_CODE_LENGTH = 6;
+/** The characters a trip code is made of. No 0/O or 1/I/L: codes get read out and typed. */
+export const TRIP_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+/**
+ * Finds a trip code in whatever was pasted: the code alone, or the whole
+ * invitation message a friend sent. Returns null when there is none.
+ */
+export function extractTripCode(text: string): string | null {
+  const chars = `[${TRIP_CODE_ALPHABET}]{${TRIP_CODE_LENGTH}}`;
+  // 1. A line that is nothing but the code, as in the invitation message.
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim().replace(/^[*`_~]+|[*`_~]+$/g, "").toUpperCase();
+    if (new RegExp(`^${chars}$`).test(trimmed)) return trimmed;
+  }
+  // 2. The word straight after "code".
+  const afterCode = text.match(new RegExp(`code\\W{0,3}(${chars})\\b`, "i"));
+  if (afterCode?.[1]) return afterCode[1].toUpperCase();
+  // 3. A six-character word in capitals (trip names are rarely all capitals).
+  const capitals = text.match(new RegExp(`\\b(${chars})\\b`));
+  return capitals?.[1] ?? null;
+}
 
 export const joinTripSchema = z.object({
   code: z

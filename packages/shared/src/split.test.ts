@@ -103,3 +103,15 @@ test("amount fields keep at most two decimals as people type", () => {
   assert.equal(sanitizeAmountInput(""), "");
   assert.equal(parseRupeesToPaise(sanitizeAmountInput("99.999")), 9999);
 });
+
+test("a trip code is found in whatever was pasted", async () => {
+  const { extractTripCode } = await import("./schemas");
+  const invite = "Join my trip “Konkan, December” on Chip In.\n\nTrip code:\nQGSUMU\n\nOpen Chip In → Join with code → paste it.";
+  assert.equal(extractTripCode(invite), "QGSUMU");
+  assert.equal(extractTripCode("qgsumu"), "QGSUMU");
+  assert.equal(extractTripCode("  QGSUMU \n"), "QGSUMU");
+  assert.equal(extractTripCode("*QGSUMU*"), "QGSUMU");
+  assert.equal(extractTripCode("use code RQRDA2 to join"), "RQRDA2");
+  assert.equal(extractTripCode("Join Konkan trip now"), null);
+  assert.equal(extractTripCode("hello"), null);
+});

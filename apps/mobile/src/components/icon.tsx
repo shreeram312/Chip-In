@@ -16,6 +16,7 @@ const ICONS = {
   circle: { ios: 'circle', other: 'radio_button_unchecked' },
   arrowRight: { ios: 'arrow.right', other: 'arrow_forward' },
   copy: { ios: 'doc.on.doc', other: 'content_copy' },
+  paste: { ios: 'doc.on.clipboard', other: 'content_paste' },
   share: { ios: 'square.and.arrow.up', other: 'share' },
   check: { ios: 'checkmark', other: 'check' },
   trash: { ios: 'trash', other: 'delete' },

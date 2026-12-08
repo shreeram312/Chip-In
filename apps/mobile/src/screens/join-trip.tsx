@@ -1,4 +1,5 @@
-import { joinTripSchema, TRIP_CODE_LENGTH, type JoinResponse } from '@repo/shared';
+import { extractTripCode, joinTripSchema, TRIP_CODE_LENGTH, type JoinResponse } from '@repo/shared';
+import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -19,6 +20,22 @@ export function JoinTripScreen() {
   const joinTrip = useJoinTrip();
   const [code, setCode] = useState('');
   const [requested, setRequested] = useState<JoinResponse | null>(null);
+
+  /** Pasting the whole invitation message keeps just the code from it. */
+  function changeCode(text: string) {
+    if (text.length > TRIP_CODE_LENGTH) {
+      setCode(extractTripCode(text) ?? text.toUpperCase().slice(0, TRIP_CODE_LENGTH));
+    } else {
+      setCode(text.toUpperCase());
+    }
+  }
+
+  async function pasteCode() {
+    const copied = await Clipboard.getStringAsync().catch(() => '');
+    const found = extractTripCode(copied);
+    if (found) setCode(found);
+    else showError("There's no trip code on your clipboard. Copy it from your friend's message first");
+  }
 
   function submit() {
     const parsed = joinTripSchema.safeParse({ code });
@@ -50,7 +67,8 @@ export function JoinTripScreen() {
       <View style={styles.intro}>
         <Text style={[Type.title, { color: theme.text }]}>Got a code from a friend?</Text>
         <Text style={[Type.body, { color: theme.textSecondary }]}>
-          Enter the {TRIP_CODE_LENGTH} characters they sent you. They approve you, and the trip opens.
+          Paste or type the {TRIP_CODE_LENGTH}-character code they sent you. They approve you, and the
+          trip opens.
         </Text>
       </View>
       <View style={styles.form}>
@@ -59,15 +77,24 @@ export function JoinTripScreen() {
           label="Trip code"
           placeholder="ABC234"
           value={code}
-          onChangeText={(text) => setCode(text.toUpperCase())}
+          onChangeText={changeCode}
           autoFocus
           autoCapitalize="characters"
           autoCorrect={false}
-          maxLength={TRIP_CODE_LENGTH}
           returnKeyType="done"
           onSubmitEditing={submit}
           style={styles.code}
         />
+        <View style={styles.paste}>
+          <Button
+            testID="paste-code"
+            title="Paste code"
+            icon="paste"
+            variant="secondary"
+            size="small"
+            onPress={() => void pasteCode()}
+          />
+        </View>
       </View>
       <Button testID="submit" title="Ask to join" onPress={submit} loading={joinTrip.isPending} />
     </Screen>
@@ -76,6 +103,7 @@ export function JoinTripScreen() {
 
 const styles = StyleSheet.create({
   intro: { gap: Spacing.sm },
-  form: { gap: Spacing.lg },
+  form: { gap: Spacing.md },
+  paste: { alignSelf: 'flex-start' },
   code: { fontSize: 24, fontWeight: '700', letterSpacing: 6 },
 });
