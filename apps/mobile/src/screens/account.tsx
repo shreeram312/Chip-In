@@ -13,6 +13,7 @@ import { api, errorMessage } from '@/lib/api';
 import { useAuth, useCurrentUser } from '@/lib/auth';
 import { DEFAULT_AVATAR_LOOK, randomAvatarSeed } from '@/lib/avatar-art';
 import { useChangeAvatar } from '@/lib/queries';
+import { useThemePreference } from '@/lib/theme-preference';
 
 type AvatarChoice = { avatarSeed: string; avatarLook: AvatarLook };
 
@@ -21,6 +22,7 @@ export function AccountScreen() {
   const user = useCurrentUser();
   const { signOut, updateUser } = useAuth();
   const changeAvatar = useChangeAvatar();
+  const { preference, setPreference } = useThemePreference();
   // A change shows the moment it is made, while it is being saved.
   const [preview, setPreview] = useState<AvatarChoice | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -82,6 +84,22 @@ export function AccountScreen() {
           onPress={() => change({ ...shown, avatarSeed: randomAvatarSeed() })}
         />
         {problem ? <Notice message={problem} /> : null}
+      </View>
+
+      <View style={styles.avatarControls}>
+        <Text style={[Type.smallStrong, { color: theme.textSecondary }]}>Appearance</Text>
+        <Segmented
+          value={preference}
+          onChange={setPreference}
+          options={[
+            { value: 'system', label: 'System' },
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+          ]}
+        />
+        <Text style={[Type.small, { color: theme.textSecondary }]}>
+          System follows your phone&apos;s light or dark setting.
+        </Text>
       </View>
 
       <Button testID="log-out" title="Log out" icon="logout" variant="secondary" onPress={signOut} />

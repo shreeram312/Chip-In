@@ -11,16 +11,19 @@ import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { useTheme } from '@/hooks/use-theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { persistOptions, queryClient } from '@/lib/query-client';
+import { ThemePreferenceProvider, useThemePreference } from '@/lib/theme-preference';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-      <AuthProvider>
-        <RootNavigator />
-      </AuthProvider>
-    </PersistQueryClientProvider>
+    <ThemePreferenceProvider>
+      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+        <AuthProvider>
+          <RootNavigator />
+        </AuthProvider>
+      </PersistQueryClientProvider>
+    </ThemePreferenceProvider>
   );
 }
 
@@ -31,6 +34,9 @@ function RootNavigator() {
 
   // True for the moment it takes to read back the data saved on the phone.
   const restoring = useIsRestoring();
+  // The launch screen stays up until the saved light/dark choice is known, so
+  // the app never flashes the wrong theme when it opens.
+  const { loaded: themeLoaded } = useThemePreference();
   const [launching, setLaunching] = useState(true);
   const finishLaunch = useCallback(() => setLaunching(false), []);
   usePushNotifications(user?.id ?? null, !isLoading && !restoring);
@@ -76,7 +82,7 @@ function RootNavigator() {
         </Stack.Protected>
       </Stack>
       )}
-      {launching ? <LaunchScreen ready={!isLoading && !restoring} onDone={finishLaunch} /> : null}
+      {launching ? <LaunchScreen ready={!isLoading && !restoring && themeLoaded} onDone={finishLaunch} /> : null}
       <StatusBar style="auto" />
     </ThemeProvider>
   );
