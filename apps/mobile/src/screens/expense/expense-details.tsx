@@ -10,16 +10,22 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatDay } from '@/utils/dates';
 import { describePayers, nameResolver } from '@/utils/people';
 
-type Props = { expense: Expense; members: TripMember[]; myId: string };
+type Props = {
+  expense: Expense;
+  members: TripMember[];
+  myId: string;
+  /** Re-reads the expense, in case someone changed it. */
+  onReload: () => Promise<unknown>;
+};
 
 /** What someone sees when they open an expense they are not allowed to change. */
-export function ExpenseDetails({ expense, members, myId }: Props) {
+export function ExpenseDetails({ expense, members, myId, onReload }: Props) {
   const theme = useTheme();
   const nameOf = nameResolver(members, myId);
   const memberName = (userId: string) => members.find((m) => m.userId === userId)?.name ?? 'Someone';
 
   return (
-    <Screen>
+    <Screen onReload={onReload}>
       <View style={[styles.hero, { backgroundColor: theme.ink }]}>
         <Text selectable style={[Type.smallStrong, { color: theme.onInkMuted }]}>
           {expense.description}

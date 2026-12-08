@@ -19,6 +19,7 @@ import { useCurrentUser } from '@/lib/auth';
 import { useBalances, useExpenses, useTrip } from '@/lib/queries';
 import { BalancesView } from '@/screens/trip/balances-view';
 import { ExpenseRow } from '@/screens/trip/expense-row';
+import { WebRefreshButton } from '@/components/web-refresh-button';
 import { TripHero } from '@/screens/trip/trip-hero';
 import { formatDay } from '@/utils/dates';
 import { nameResolver } from '@/utils/people';
@@ -80,7 +81,8 @@ export function TripScreen({ tripId }: { tripId: string }) {
 
   const header = (
     <View style={styles.header}>
-      <OfflineBanner />
+      <OfflineBanner refreshFailed={trip.isError || expenses.isError || balances.isError} />
+      <WebRefreshButton refreshing={refreshing} onRefresh={onRefresh} />
       <TripHero
         totalPaise={balances.data.totalPaise}
         mine={balances.data.balances.find((b) => b.userId === me.id)}
@@ -137,7 +139,7 @@ export function TripScreen({ tripId }: { tripId: string }) {
   );
 
   return (
-    <AvatarPalette ids={members.map((m) => m.userId)}>
+    <AvatarPalette people={members}>
       <View style={{ flex: 1, backgroundColor: theme.canvas }}>
       <Stack.Screen
         options={{

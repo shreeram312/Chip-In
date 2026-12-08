@@ -111,6 +111,7 @@ All routes except register and login need `Authorization: Bearer <token>`.
 | Route | Purpose |
 | --- | --- |
 | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | Accounts |
+| `PUT /auth/me/avatar` | Change your avatar: shuffle to a different face, or switch man/woman |
 | `GET /trips` | Trips you are in or have asked to join |
 | `POST /trips` | Create a trip (you become its owner) |
 | `POST /trips/join` | Ask to join with a code |
@@ -120,11 +121,23 @@ All routes except register and login need `Authorization: Bearer <token>`.
 | `PUT` / `DELETE /trips/:tripId/expenses/:expenseId` | Change or remove one (whoever added it, anyone who paid towards it, or the owner) |
 | `GET /trips/:tripId/balances` | Totals per person and who pays whom |
 
+## Caching and offline
+
+The app reads everything through TanStack Query. What it loads is cached, every write invalidates
+the cached trip data, and open screens re-check every 15 seconds. The cache is also saved on the
+phone, so the app opens onto the last data it saw and can be read without a connection; a strip at
+the top says when what is shown may be out of date. Logging out wipes the saved copy.
+
+If the shape of an API response changes, bump `SAVED_DATA_VERSION` in
+`apps/mobile/src/lib/query-client.ts` so older saved data is discarded.
+
 ## Design
 
 The app's look lives in `apps/mobile/src/constants/theme.ts`: a sand canvas with white surfaces,
 deep green ink for text and the hero cards, and one mango-yellow accent kept for the main action
-on each screen. People are shown as coloured initials, the same colour everywhere within a trip.
+on each screen. People are shown as [DiceBear](https://www.dicebear.com) avatars (the Lorelei
+style, CC0), drawn inside the app from a seed stored per person. Each person picks Man or Woman at sign-up
+(Man by default) and can change that, or shuffle to a new face, from the account screen. Each person on a trip gets their own background tint.
 Shared building blocks are in `apps/mobile/src/components`.
 
 ## Notes

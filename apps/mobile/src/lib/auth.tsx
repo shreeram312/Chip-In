@@ -1,8 +1,8 @@
 import type { AuthResponse, User } from '@repo/shared';
-import { useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import { api, setAuthToken, setUnauthorizedHandler } from '@/lib/api';
+import { forgetSavedData } from '@/lib/query-client';
 import { clearSession, loadSession, saveSession } from '@/lib/session-storage';
 
 type AuthContextValue = {
@@ -12,26 +12,38 @@ type AuthContextValue = {
   isLoading: boolean;
   signIn: (auth: AuthResponse) => void;
   signOut: () => void;
+  /** Replaces the logged-in person's details after they change, e.g. a new avatar. */
+  updateUser: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient();
-  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<AuthResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const user = session?.user ?? null;
 
   function signIn(auth: AuthResponse) {
     setAuthToken(auth.token);
-    setUser(auth.user);
+    setSession(auth);
     void saveSession(JSON.stringify(auth));
+  }
+
+  function updateUser(next: User) {
+    setSession((current) => {
+      if (!current) return current;
+      const updated = { ...current, user: next };
+      void saveSession(JSON.stringify(updated));
+      return updated;
+    });
   }
 
   function signOut() {
     setAuthToken(null);
-    setUser(null);
-    // Drop everything the previous person loaded so the next login starts clean.
-    queryClient.clear();
+    setSession(null);
+    // Drop everything the previous person loaded, in memory and saved on the
+    // phone, so the next login starts clean.
+    void forgetSavedData();
     void clearSession();
   }
 
@@ -42,10 +54,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (cancelled || !saved) return;
         const auth = JSON.parse(saved) as AuthResponse;
         setAuthToken(auth.token);
-        setUser(auth.user);
-        // Check the saved login is still good. If the server says it is not, the
-        // 401 logs the person out; being offline just leaves them logged in.
-        api('/auth/me').catch(() => {});
+        setSession(auth);
+        // Check the saved login is still good and pick up any changes (a new
+        // avatar chosen on another phone). If the server says the login is not
+        // valid, the 401 logs the person out; being offline changes nothing.
+        api<User>('/auth/me')
+          .then((fresh) => {
+            if (!cancelled) updateUser(fresh);
+          })
+          .catch(() => {});
       })
       .catch(() => {
         // An unreadable saved login is the same as no login.
@@ -63,7 +80,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null);
   });
 
-  return <AuthContext value={{ user, isLoading, signIn, signOut }}>{children}</AuthContext>;
+  return (
+    <AuthContext value={{ user, isLoading, signIn, signOut, updateUser }}>{children}</AuthContext>
+  );
 }
 
 export function useAuth(): AuthContextValue {

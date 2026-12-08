@@ -137,7 +137,7 @@ async function loadTripDetail(tripId: string, myRole: TripDetail["myRole"]): Pro
       members: {
         where: { status: { in: ["approved", "pending"] } },
         orderBy: { requestedAt: "asc" },
-        include: { user: { select: { name: true } } },
+        include: { user: { select: { name: true, avatarSeed: true, avatarLook: true } } },
       },
     },
   });
@@ -146,6 +146,8 @@ async function loadTripDetail(tripId: string, myRole: TripDetail["myRole"]): Pro
   const toMember = (m: (typeof trip.members)[number]): TripMember => ({
     userId: m.userId,
     name: m.user.name,
+    avatarSeed: m.user.avatarSeed,
+    avatarLook: m.user.avatarLook,
     role: m.role,
     status: m.status,
   });

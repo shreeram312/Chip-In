@@ -60,15 +60,18 @@ export const Colors = {
 
 export type Theme = Record<keyof typeof Colors.light, string>;
 
-/** Each person gets one of these, so they are recognisable at a glance everywhere. */
+/**
+ * The circle behind each person's avatar. Soft tints, so the ink line drawing
+ * on top stays crisp. Each person on a trip gets a different one.
+ */
 export const AvatarColors = [
-  '#E07A5F',
-  '#3D9A8B',
-  '#577590',
-  '#C9892B',
-  '#8A6FA8',
-  '#5E9C5A',
-  '#C05C7E',
+  '#F6D5C9',
+  '#CDE7E1',
+  '#D3DFEA',
+  '#F3E2C2',
+  '#E1D8EC',
+  '#D5E7D2',
+  '#F0D3DD',
 ] as const;
 
 /** 4-point grid. Rows sit closer than groups, groups closer than sections. */

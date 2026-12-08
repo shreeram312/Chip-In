@@ -1,6 +1,7 @@
 // Every call the app makes to the API, as React Query hooks.
 import type {
   AuthResponse,
+  AvatarInput,
   CreateTripInput,
   Expense,
   ExpenseInput,
@@ -12,12 +13,18 @@ import type {
   TripBalances,
   TripDetail,
   TripSummary,
+  User,
 } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 
-// Friends add expenses from their own phones, so open screens re-check regularly.
+// How data is kept fresh:
+// - Everything read from the server is cached, so going back to a screen shows
+//   it at once and re-checks in the background.
+// - Every write invalidates the cached trip data, so nothing stale survives a change.
+// - Open screens also re-check on a timer, because friends add expenses from
+//   their own phones.
 const LIVE_REFRESH_MS = 15_000;
 
 const keys = {
@@ -37,6 +44,15 @@ export function useRegister() {
   return useMutation({
     mutationFn: (body: RegisterInput) =>
       api<AuthResponse>('/auth/register', { method: 'POST', body }),
+  });
+}
+
+/** Saves a new avatar. Trips are re-fetched so friends lists show the new face too. */
+export function useChangeAvatar() {
+  const refresh = useRefreshTrips();
+  return useMutation({
+    mutationFn: (body: AvatarInput) => api<User>('/auth/me/avatar', { method: 'PUT', body }),
+    onSuccess: refresh,
   });
 }
 
@@ -79,10 +95,15 @@ function useRefreshTrips() {
 }
 
 export function useCreateTrip() {
+  const queryClient = useQueryClient();
   const refresh = useRefreshTrips();
   return useMutation({
     mutationFn: (body: CreateTripInput) => api<TripDetail>('/trips', { method: 'POST', body }),
-    onSuccess: refresh,
+    onSuccess: (trip) => {
+      // The server already sent the new trip back, so its screen opens without a wait.
+      queryClient.setQueryData(keys.trip(trip.id), trip);
+      return refresh();
+    },
   });
 }
 
@@ -95,11 +116,16 @@ export function useJoinTrip() {
 }
 
 export function useDecideMember(tripId: string) {
+  const queryClient = useQueryClient();
   const refresh = useRefreshTrips();
   return useMutation({
     mutationFn: ({ userId, action }: MemberDecisionInput & { userId: string }) =>
       api<TripDetail>(`/trips/${tripId}/members/${userId}`, { method: 'POST', body: { action } }),
-    onSuccess: refresh,
+    onSuccess: (trip) => {
+      // The reply is the updated trip, so the people list changes at once.
+      queryClient.setQueryData(keys.trip(tripId), trip);
+      return refresh();
+    },
   });
 }
 

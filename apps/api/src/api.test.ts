@@ -91,6 +91,36 @@ test("a trip from sign-up to settling up", async (t) => {
     assert.equal((await call("GET", "/trips")).status, 401);
   });
 
+  await t.test("everyone gets an avatar and can shuffle to another", async () => {
+    // Two new people do not get the same avatar.
+    assert.match(asha.user.avatarSeed, /^[A-Za-z0-9-]{4,64}$/);
+    assert.notEqual(asha.user.avatarSeed, bala.user.avatarSeed);
+    // Avatars are drawn as a man unless the person says otherwise when signing up.
+    assert.equal(asha.user.avatarLook, "man");
+    const eve = await call<AuthResponse>("POST", "/auth/register", {
+      body: { name: "Eve", email: "eve@example.com", password: "secret123", avatarLook: "woman" },
+    });
+    assert.equal(eve.body.user.avatarLook, "woman");
+
+    const shuffled = await call<AuthResponse["user"]>("PUT", "/auth/me/avatar", {
+      token: dev.token,
+      body: { avatarSeed: "k3x9q2m7ab", avatarLook: "woman" },
+    });
+    assert.equal(shuffled.status, 200);
+    assert.equal(shuffled.body.avatarSeed, "k3x9q2m7ab");
+    assert.equal(shuffled.body.avatarLook, "woman");
+
+    // It sticks, and it is what the person sees the next time they log in.
+    const me = await call<AuthResponse["user"]>("GET", "/auth/me", { token: dev.token });
+    assert.equal(me.body.avatarSeed, "k3x9q2m7ab");
+    assert.equal(me.body.avatarLook, "woman");
+
+    const change = (body: unknown, token?: string) => call("PUT", "/auth/me/avatar", { token, body });
+    assert.equal((await change({ avatarSeed: "<svg>", avatarLook: "man" }, dev.token)).status, 400);
+    assert.equal((await change({ avatarSeed: "abcd1234", avatarLook: "robot" }, dev.token)).status, 400);
+    assert.equal((await change({ avatarSeed: "abcd1234", avatarLook: "man" })).status, 401);
+  });
+
   await t.test("the creator owns the trip and gets a code to share", async () => {
     const created = await call<TripDetail>("POST", "/trips", {
       token: asha.token,
@@ -101,6 +131,9 @@ test("a trip from sign-up to settling up", async (t) => {
     assert.equal(trip.myRole, "owner");
     assert.match(trip.code, /^[A-Z2-9]{6}$/);
     assert.deepEqual(trip.members.map((m) => m.name), ["Asha"]);
+    // Friends see each other's avatars through the trip's member list.
+    assert.equal(trip.members[0]?.avatarSeed, asha.user.avatarSeed);
+    assert.equal(trip.members[0]?.avatarLook, "man");
   });
 
   await t.test("joining with the code waits for the owner's approval", async () => {

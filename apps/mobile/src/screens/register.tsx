@@ -1,12 +1,14 @@
-import { registerSchema } from '@repo/shared';
+import { registerSchema, type AvatarLook } from '@repo/shared';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { Segmented } from '@/components/segmented';
 import { TextField } from '@/components/text-field';
-import { Spacing } from '@/constants/theme';
+import { Spacing, Type } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useRegister } from '@/lib/queries';
@@ -17,10 +19,12 @@ export function RegisterScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [avatarLook, setAvatarLook] = useState<AvatarLook>('man');
   const [problem, setProblem] = useState<string | null>(null);
+  const theme = useTheme();
 
   function submit() {
-    const parsed = registerSchema.safeParse({ name, email, password });
+    const parsed = registerSchema.safeParse({ name, email, password, avatarLook });
     if (!parsed.success) {
       setProblem(parsed.error.issues[0]?.message ?? 'Check your details');
       return;
@@ -67,6 +71,20 @@ export function RegisterScreen() {
           returnKeyType="go"
           onSubmitEditing={submit}
         />
+        <View style={styles.choice}>
+          <Text style={[Type.smallStrong, { color: theme.textSecondary }]}>Your avatar</Text>
+          <Segmented
+            value={avatarLook}
+            onChange={setAvatarLook}
+            options={[
+              { value: 'man', label: 'Man' },
+              { value: 'woman', label: 'Woman' },
+            ]}
+          />
+          <Text style={[Type.small, { color: theme.textSecondary }]}>
+            You get a random face your friends will see. You can change it any time.
+          </Text>
+        </View>
         {problem ? <Notice message={problem} /> : null}
       </View>
       <Button testID="submit" title="Create account" onPress={submit} loading={register.isPending} />
@@ -76,4 +94,5 @@ export function RegisterScreen() {
 
 const styles = StyleSheet.create({
   form: { gap: Spacing.lg },
+  choice: { gap: Spacing.sm },
 });

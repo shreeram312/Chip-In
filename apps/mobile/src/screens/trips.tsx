@@ -27,7 +27,13 @@ export function TripsScreen() {
       hitSlop={8}
       onPress={() => router.push('/account')}
       style={({ pressed }) => (pressed ? styles.pressed : null)}>
-      <Avatar id={user.id} name={user.name} size={32} />
+      <Avatar
+        id={user.id}
+        name={user.name}
+        seed={user.avatarSeed}
+        look={user.avatarLook}
+        size={32}
+      />
     </Pressable>
   );
 
@@ -41,6 +47,7 @@ export function TripsScreen() {
       <Stack.Screen options={{ headerRight: () => accountButton }} />
       <Screen
         onReload={() => trips.refetch()}
+        refreshFailed={trips.isError}
         footer={
           <>
             <View style={styles.grow}>

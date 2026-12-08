@@ -9,6 +9,7 @@ export const registerSchema = z.object({
     .string()
     .min(6, "Password must be at least 6 characters")
     .max(100, "Password is too long"),
+  avatarLook: z.enum(["man", "woman"]).default("man"),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
@@ -17,6 +18,14 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Enter your password"),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const avatarSchema = z.object({
+  avatarSeed: z
+    .string()
+    .regex(/^[A-Za-z0-9-]{4,64}$/, "That avatar is not valid. Try shuffling again"),
+  avatarLook: z.enum(["man", "woman"]),
+});
+export type AvatarInput = z.infer<typeof avatarSchema>;
 
 export const createTripSchema = z.object({
   name: z.string().trim().min(1, "Give the trip a name").max(60, "Name is too long"),

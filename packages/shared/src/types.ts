@@ -1,10 +1,19 @@
 // Shapes sent over the wire between the API and the app.
 // All money is in paise (integer) so there is never any float rounding.
 
+/** Which kind of face a person's avatar is drawn as. */
+export type AvatarLook = "man" | "woman";
+
 export type User = {
   id: string;
   name: string;
   email: string;
+  /**
+   * Decides which avatar is drawn for this person. Random at sign-up, and
+   * replaced when they shuffle to a new one.
+   */
+  avatarSeed: string;
+  avatarLook: AvatarLook;
 };
 
 export type AuthResponse = {
@@ -36,6 +45,9 @@ export type TripSummary = {
 export type TripMember = {
   userId: string;
   name: string;
+  /** Decides which avatar is drawn for this person. */
+  avatarSeed: string;
+  avatarLook: AvatarLook;
   role: MemberRole;
   status: MemberStatus;
 };

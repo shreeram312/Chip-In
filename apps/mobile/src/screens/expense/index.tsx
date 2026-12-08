@@ -1,4 +1,6 @@
+import type { Expense } from '@repo/shared';
 import { Stack } from 'expo-router';
+import { useState } from 'react';
 
 import { AvatarPalette } from '@/components/avatar';
 import { Button } from '@/components/button';
@@ -23,6 +25,14 @@ export function ExpenseScreen({ tripId, expenseId }: Props) {
   const trip = useTrip(tripId);
   const expenses = useExpenses(tripId);
 
+  // Once an expense has been opened it stays on screen, even if it then drops
+  // out of the trip's list. That happens the moment you delete it, just before
+  // this screen closes; without this the form would be swapped for "this
+  // expense is gone" and the screen would never close.
+  const [opened, setOpened] = useState<Expense | undefined>(undefined);
+  const listed = expenseId ? expenses.data?.find((e) => e.id === expenseId) : undefined;
+  if (listed && listed !== opened) setOpened(listed);
+
   const failed = [trip, expenses].find((query) => query.isError && !query.data);
   if (failed) {
     return (
@@ -37,7 +47,8 @@ export function ExpenseScreen({ tripId, expenseId }: Props) {
   }
   if (!trip.data || !expenses.data) return <LoadingState />;
 
-  const existing = expenseId ? expenses.data.find((e) => e.id === expenseId) : undefined;
+  const existing = listed ?? opened;
+  // It was already gone when this screen opened (someone else removed it).
   if (expenseId && !existing) {
     return (
       <Screen>
@@ -55,7 +66,7 @@ export function ExpenseScreen({ tripId, expenseId }: Props) {
     existing.payments.some((payment) => payment.userId === me.id);
 
   return (
-    <AvatarPalette ids={trip.data.members.map((m) => m.userId)}>
+    <AvatarPalette people={trip.data.members}>
       <Stack.Screen
         options={{ title: !existing ? 'Add expense' : canEdit ? 'Edit expense' : 'Expense' }}
       />
@@ -68,7 +79,12 @@ export function ExpenseScreen({ tripId, expenseId }: Props) {
           existing={existing}
         />
       ) : (
-        <ExpenseDetails expense={existing!} members={trip.data.members} myId={me.id} />
+        <ExpenseDetails
+          expense={existing!}
+          members={trip.data.members}
+          myId={me.id}
+          onReload={() => Promise.all([trip.refetch(), expenses.refetch()])}
+        />
       )}
     </AvatarPalette>
   );

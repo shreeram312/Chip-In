@@ -1,4 +1,5 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { useIsRestoring } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -8,17 +9,17 @@ import { LaunchScreen } from '@/components/launch-screen';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { queryClient } from '@/lib/query-client';
+import { persistOptions, queryClient } from '@/lib/query-client';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <AuthProvider>
         <RootNavigator />
       </AuthProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }
 
@@ -27,6 +28,8 @@ function RootNavigator() {
   const theme = useTheme();
   const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
 
+  // True for the moment it takes to read back the data saved on the phone.
+  const restoring = useIsRestoring();
   const [launching, setLaunching] = useState(true);
   const finishLaunch = useCallback(() => setLaunching(false), []);
 
@@ -71,7 +74,7 @@ function RootNavigator() {
         </Stack.Protected>
       </Stack>
       )}
-      {launching ? <LaunchScreen ready={!isLoading} onDone={finishLaunch} /> : null}
+      {launching ? <LaunchScreen ready={!isLoading && !restoring} onDone={finishLaunch} /> : null}
       <StatusBar style="auto" />
     </ThemeProvider>
   );

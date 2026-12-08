@@ -22,12 +22,23 @@ enum MemberStatus {
   @@map("member_status")
 }
 
+enum AvatarLook {
+  man
+  woman
+
+  @@map("avatar_look")
+}
+
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
+  id           String     @id @default(uuid()) @db.Uuid
   name         String
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  /// Decides which avatar is drawn for this person. Changes when they shuffle.
+  avatarSeed   String     @map("avatar_seed")
+  /// Whether the avatar is drawn as a man or a woman.
+  avatarLook   AvatarLook @default(man) @map("avatar_look")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
 
   ownedTrips      Trip[]
   memberships     TripMember[]

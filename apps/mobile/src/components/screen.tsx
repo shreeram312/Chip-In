@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OfflineBanner } from '@/components/offline-banner';
+import { WebRefreshButton } from '@/components/web-refresh-button';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useTheme } from '@/hooks/use-theme';
@@ -15,10 +16,18 @@ type Props = {
   footer?: ReactNode;
   /** Set on screens that hide the navigation bar, so content clears the status bar. */
   headerless?: boolean;
+  /** True when the screen is showing saved data because its last refresh failed. */
+  refreshFailed?: boolean;
 };
 
 /** The scrolling page every screen sits in: padding, safe areas, keyboard handling. */
-export function Screen({ children, onReload, footer, headerless = false }: Props) {
+export function Screen({
+  children,
+  onReload,
+  footer,
+  headerless = false,
+  refreshFailed = false,
+}: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { refreshing, onRefresh } = useManualRefresh(onReload ?? (() => Promise.resolve()));
@@ -44,7 +53,8 @@ export function Screen({ children, onReload, footer, headerless = false }: Props
           ) : undefined
         }>
         <View style={styles.column}>
-          <OfflineBanner />
+          <OfflineBanner refreshFailed={refreshFailed} />
+          {onReload ? <WebRefreshButton refreshing={refreshing} onRefresh={onRefresh} /> : null}
           {children}
         </View>
       </ScrollView>

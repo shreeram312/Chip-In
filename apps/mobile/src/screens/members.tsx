@@ -54,8 +54,8 @@ export function MembersScreen({ tripId }: { tripId: string }) {
   }
 
   return (
-    <AvatarPalette ids={[...members, ...pendingRequests].map((m) => m.userId)}>
-    <Screen onReload={() => trip.refetch()}>
+    <AvatarPalette people={[...members, ...pendingRequests]}>
+    <Screen onReload={() => trip.refetch()} refreshFailed={trip.isError}>
       <View style={[styles.hero, { backgroundColor: theme.ink }]}>
         <Text style={[Type.smallStrong, { color: theme.onInkMuted }]}>Trip code</Text>
         <Text testID="trip-code" selectable style={[styles.code, { color: theme.accent }]}>

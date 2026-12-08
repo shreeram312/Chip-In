@@ -23,6 +23,7 @@ const ICONS = {
   clock: { ios: 'clock', other: 'schedule' },
   alert: { ios: 'exclamationmark.circle.fill', other: 'error' },
   offline: { ios: 'wifi.slash', other: 'wifi_off' },
+  refresh: { ios: 'arrow.clockwise', other: 'refresh' },
 } as const;
 
 export type IconName = keyof typeof ICONS;
