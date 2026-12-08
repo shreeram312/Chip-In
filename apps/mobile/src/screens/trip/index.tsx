@@ -20,6 +20,7 @@ import { useBalances, useExpenses, useTrip } from '@/lib/queries';
 import { BalancesView } from '@/screens/trip/balances-view';
 import { ExpenseRow } from '@/screens/trip/expense-row';
 import { WebRefreshButton } from '@/components/web-refresh-button';
+import { TripCover } from '@/screens/trip/trip-cover';
 import { TripHero } from '@/screens/trip/trip-hero';
 import { formatDay } from '@/utils/dates';
 import { nameResolver } from '@/utils/people';
@@ -83,12 +84,20 @@ export function TripScreen({ tripId }: { tripId: string }) {
     <View style={styles.header}>
       <OfflineBanner refreshFailed={trip.isError || expenses.isError || balances.isError} />
       <WebRefreshButton refreshing={refreshing} onRefresh={onRefresh} />
-      <TripHero
-        totalPaise={balances.data.totalPaise}
-        mine={balances.data.balances.find((b) => b.userId === me.id)}
-        members={members}
-        onPressPeople={openPeople}
+      <TripCover
+        tripId={tripId}
+        photoUrl={trip.data.photoUrl}
+        canEdit={trip.data.myRole === 'owner'}
       />
+      {/* With a cover photo, the summary card rises over the photo's faded lower edge. */}
+      <View style={trip.data.photoUrl ? styles.overCover : null}>
+        <TripHero
+          totalPaise={balances.data.totalPaise}
+          mine={balances.data.balances.find((b) => b.userId === me.id)}
+          members={members}
+          onPressPeople={openPeople}
+        />
+      </View>
 
       {pending > 0 ? (
         <Pressable
@@ -230,6 +239,8 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xxl,
   },
   header: { gap: Spacing.lg },
+  // Pulls the card up by most of the photo's faded part, plus the gap between them.
+  overCover: { marginTop: -(Spacing.lg + 64) },
   balances: { paddingTop: Spacing.xl },
   banner: {
     flexDirection: 'row',

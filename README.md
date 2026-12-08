@@ -133,6 +133,7 @@ All routes except register and login need `Authorization: Bearer <token>`.
 | `GET` / `POST /trips/:tripId/expenses` | List and add expenses. `payments` lists who paid how much; the amounts must add up to the total |
 | `PUT` / `DELETE /trips/:tripId/expenses/:expenseId` | Change or remove one (whoever added it, anyone who paid towards it, or the owner) |
 | `GET /trips/:tripId/balances` | Totals per person and who pays whom |
+| `PUT` / `DELETE /trips/:tripId/photo` | Set or remove the trip's cover photo (its creator only) |
 | `POST` / `DELETE /push-tokens` | Start / stop sending your notifications to a phone |
 
 ## Caching and offline
@@ -144,6 +145,16 @@ the top says when what is shown may be out of date. Logging out wipes the saved 
 
 If the shape of an API response changes, bump `SAVED_DATA_VERSION` in
 `apps/mobile/src/lib/query-client.ts` so older saved data is discarded.
+
+## Trip photos
+
+The person who created a trip can give it a cover photo (Trip → "Add a cover photo", or Edit on
+the photo). The app crops it to 16:9, shrinks it, and uploads it to the API, which stores it in the
+Neon Object Storage bucket `trip-photos` (declared in `neon.ts`) and saves its key in
+`trips.photo_key`. The bucket is public to read: each photo has a random address, so it can't be
+guessed, and phones cache it. The API needs `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+`AWS_ENDPOINT_URL_S3` and `AWS_REGION` (written to `.env.local` by `npx neon@latest deploy`, and set
+on Railway); without them photo uploads are turned off.
 
 ## Push notifications
 

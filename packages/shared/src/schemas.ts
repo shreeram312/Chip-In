@@ -39,6 +39,15 @@ export const createTripSchema = z.object({
 });
 export type CreateTripInput = z.infer<typeof createTripSchema>;
 
+/** The largest cover photo the API accepts, before base64 encoding. */
+export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
+
+export const tripPhotoSchema = z.object({
+  /** A JPEG, base64-encoded. */
+  imageBase64: z.string().min(1, "Pick a photo"),
+});
+export type TripPhotoInput = z.infer<typeof tripPhotoSchema>;
+
 export const TRIP_CODE_LENGTH = 6;
 
 export const joinTripSchema = z.object({

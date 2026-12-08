@@ -12,12 +12,24 @@ import type {
 } from "@repo/shared";
 import { createApp } from "./app";
 import { prisma } from "./db";
+import type { PhotoStore } from "./lib/photos";
 import type { PushMessage } from "./lib/push";
 
 let baseUrl = "";
 let close: () => Promise<void>;
 /** Every notification the server tried to send, instead of really sending it. */
 const sentPushes: PushMessage[] = [];
+/** Trip photos, kept in memory instead of in real storage. */
+const storedPhotos = new Map<string, string>();
+const memoryPhotoStore: PhotoStore = {
+  async put(key, _bytes, contentType) {
+    storedPhotos.set(key, contentType);
+  },
+  async delete(key) {
+    storedPhotos.delete(key);
+  },
+  publicUrl: (key) => `https://photos.test/${key}`,
+};
 
 before(async () => {
   // These tests delete every row, so they refuse to run anywhere but a database
@@ -36,6 +48,7 @@ before(async () => {
     sendPush: async (messages) => {
       sentPushes.push(...messages);
     },
+    photoStore: memoryPhotoStore,
   }).listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -337,6 +350,36 @@ test("a trip from sign-up to settling up", async (t) => {
       token: chetan.token,
     });
     assert.equal(removed.status, 204);
+  });
+
+  await t.test("the trip's creator can give it a cover photo", async () => {
+    // The first bytes of a JPEG are enough for the server to recognise one.
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]).toString("base64");
+    const setPhoto = (token: string, imageBase64: string) =>
+      call<TripDetail>("PUT", `/trips/${trip.id}/photo`, { token, body: { imageBase64 } });
+
+    assert.equal((await setPhoto(bala.token, jpeg)).status, 403, "only the creator");
+    assert.equal((await setPhoto(dev.token, jpeg)).status, 404, "not a member");
+    assert.equal((await setPhoto(asha.token, Buffer.from("not a photo").toString("base64"))).status, 400);
+
+    const first = await setPhoto(asha.token, jpeg);
+    assert.equal(first.status, 200);
+    assert.match(first.body.photoUrl ?? "", /^https:\/\/photos\.test\/trips\/[0-9a-f-]+\/[0-9a-f-]+\.jpg$/);
+    assert.equal(storedPhotos.size, 1);
+
+    // Members see it in their trip list.
+    const balasTrips = await call<TripSummary[]>("GET", "/trips", { token: bala.token });
+    assert.equal(balasTrips.body.find((x) => x.id === trip.id)?.photoUrl, first.body.photoUrl);
+
+    // A new photo gets a new address, and the old one is removed from storage.
+    const second = await setPhoto(asha.token, jpeg);
+    assert.notEqual(second.body.photoUrl, first.body.photoUrl);
+    assert.equal(storedPhotos.size, 1);
+
+    const removed = await call<TripDetail>("DELETE", `/trips/${trip.id}/photo`, { token: asha.token });
+    assert.equal(removed.status, 200);
+    assert.equal(removed.body.photoUrl, null);
+    assert.equal(storedPhotos.size, 0);
   });
 
   await t.test("adding an expense notifies everyone else on the trip", async () => {

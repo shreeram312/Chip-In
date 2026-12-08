@@ -141,6 +141,22 @@ export function useSaveExpense(tripId: string, expenseId?: string) {
   });
 }
 
+/** Sets the trip's cover photo, or removes it when given null. */
+export function useSetTripPhoto(tripId: string) {
+  const queryClient = useQueryClient();
+  const refresh = useRefreshTrips();
+  return useMutation({
+    mutationFn: (imageBase64: string | null) =>
+      imageBase64
+        ? api<TripDetail>(`/trips/${tripId}/photo`, { method: 'PUT', body: { imageBase64 } })
+        : api<TripDetail>(`/trips/${tripId}/photo`, { method: 'DELETE' }),
+    onSuccess: (trip) => {
+      queryClient.setQueryData(keys.trip(tripId), trip);
+      return refresh();
+    },
+  });
+}
+
 export function useDeleteExpense(tripId: string) {
   const refresh = useRefreshTrips();
   return useMutation({

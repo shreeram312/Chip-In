@@ -1,4 +1,5 @@
 import { formatINR, type TripSummary } from '@repo/shared';
+import { Image } from 'expo-image';
 import { Stack, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -117,12 +118,25 @@ function TripCard({ trip }: { trip: TripSummary }) {
       onPress={() => router.push({ pathname: '/trips/[tripId]', params: { tripId: trip.id } })}
       style={({ pressed }) => [
         styles.card,
+        trip.photoUrl ? styles.cardWithPhoto : null,
         { backgroundColor: pressed ? theme.fillOnSurface : theme.surface },
       ]}>
+      {/* The trip's cover photo runs edge to edge across the top of its card. */}
+      {trip.photoUrl ? (
+        <Image
+          source={{ uri: trip.photoUrl }}
+          style={styles.cover}
+          contentFit="cover"
+          transition={200}
+          accessibilityLabel={`${trip.name} cover photo`}
+        />
+      ) : null}
       <View style={styles.cardTop}>
-        <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
-          <Icon name="trip" size={22} color={theme.text} />
-        </View>
+        {trip.photoUrl ? null : (
+          <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
+            <Icon name="trip" size={22} color={theme.text} />
+          </View>
+        )}
         <View style={styles.grow}>
           <Text numberOfLines={1} style={[Type.bodyStrong, { color: theme.text }]}>
             {trip.name}
@@ -153,6 +167,13 @@ const styles = StyleSheet.create({
     padding: Spacing.edge,
     borderRadius: Radius.group,
     borderCurve: 'continuous',
+  },
+  // With a cover photo, the photo reaches the card's edges and the rest stays padded.
+  cardWithPhoto: { paddingTop: 0, overflow: 'hidden' },
+  cover: {
+    aspectRatio: 2.6,
+    marginHorizontal: -Spacing.edge,
+    marginBottom: -Spacing.xs,
   },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   cardBottom: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.sm },

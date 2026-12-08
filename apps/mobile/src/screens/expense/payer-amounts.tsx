@@ -1,4 +1,10 @@
-import { formatINR, paiseToRupeesInput, type PaymentPlan, type TripMember } from '@repo/shared';
+import {
+  formatINR,
+  paiseToRupeesInput,
+  sanitizeAmountInput,
+  type PaymentPlan,
+  type TripMember,
+} from '@repo/shared';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
@@ -60,7 +66,7 @@ export function PayerAmounts({
                 testID={`payer-amount-${payer.name}`}
                 accessibilityLabel={`Amount ${payer.name} paid`}
                 value={amounts[payer.userId] ?? ''}
-                onChangeText={(text) => onChangeAmount(payer.userId, text)}
+                onChangeText={(text) => onChangeAmount(payer.userId, sanitizeAmountInput(text))}
                 placeholder={payer.userId === rest && restPaise ? paiseToRupeesInput(restPaise) : '0'}
                 placeholderTextColor={theme.textTertiary}
                 keyboardType="decimal-pad"

@@ -4,6 +4,7 @@ import {
   paiseToRupeesInput,
   parseRupeesToPaise,
   planPayments,
+  sanitizeAmountInput,
   splitEqually,
   type Expense,
   type TripMember,
@@ -172,7 +173,7 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
             testID="amount"
             accessibilityLabel="Amount"
             value={amount}
-            onChangeText={setAmount}
+            onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
             placeholder="0"
             placeholderTextColor={theme.textTertiary}
             keyboardType="decimal-pad"

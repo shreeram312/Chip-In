@@ -32,6 +32,8 @@ export type TripSummary = {
   code: string | null;
   ownerId: string;
   ownerName: string;
+  /** The trip's cover photo, if it has one. Only sent to approved members. */
+  photoUrl: string | null;
   myStatus: MemberStatus;
   myRole: MemberRole;
   memberCount: number;
@@ -57,6 +59,8 @@ export type TripDetail = {
   name: string;
   code: string;
   ownerId: string;
+  /** The trip's cover photo, if it has one. */
+  photoUrl: string | null;
   myRole: MemberRole;
   createdAt: string;
   /** Approved members. */

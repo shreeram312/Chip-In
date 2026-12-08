@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatINR, paiseToRupeesInput, parseRupeesToPaise } from "./money";
+import { formatINR, paiseToRupeesInput, parseRupeesToPaise, sanitizeAmountInput } from "./money";
 import { computeSettlements, splitEqually } from "./split";
 
 test("splitEqually divides evenly", () => {
@@ -87,4 +87,19 @@ test("paiseToRupeesInput round-trips", () => {
   assert.equal(paiseToRupeesInput(120050), "1200.50");
   assert.equal(paiseToRupeesInput(8025), "80.25");
   assert.equal(parseRupeesToPaise(paiseToRupeesInput(8025)), 8025);
+});
+
+test("amount fields keep at most two decimals as people type", () => {
+  assert.equal(sanitizeAmountInput("12.345"), "12.34");
+  assert.equal(sanitizeAmountInput("12.3"), "12.3");
+  assert.equal(sanitizeAmountInput("12."), "12.");
+  assert.equal(sanitizeAmountInput("12..5"), "12.5");
+  assert.equal(sanitizeAmountInput("1.2.3"), "1.23");
+  assert.equal(sanitizeAmountInput(".5"), "0.5");
+  assert.equal(sanitizeAmountInput("0012"), "12");
+  assert.equal(sanitizeAmountInput("1,200"), "1200");
+  assert.equal(sanitizeAmountInput("12,5"), "12.5");
+  assert.equal(sanitizeAmountInput("₹ 80-"), "80");
+  assert.equal(sanitizeAmountInput(""), "");
+  assert.equal(parseRupeesToPaise(sanitizeAmountInput("99.999")), 9999);
 });

@@ -1,5 +1,7 @@
 import {
   createTripSchema,
+  MAX_PHOTO_BYTES,
+  tripPhotoSchema,
   joinTripSchema,
   memberDecisionSchema,
   type JoinResponse,
@@ -7,14 +9,24 @@ import {
   type TripMember,
   type TripSummary,
 } from "@repo/shared";
-import { Router } from "express";
+import { Router, type Request } from "express";
+import { randomUUID } from "node:crypto";
 import { isUniqueViolation, prisma } from "../db";
 import { HttpError } from "../lib/http-error";
 import { requireApprovedMember, uuidParam } from "../lib/membership";
+import type { PhotoStore } from "../lib/photos";
 import { generateTripCode } from "../lib/trip-code";
 import { requireAuth } from "../middleware/auth";
 
 export const tripsRouter = Router();
+
+function photoStoreOf(req: Request): PhotoStore | null {
+  return (req.app.locals.photoStore as PhotoStore | null | undefined) ?? null;
+}
+
+function photoUrl(store: PhotoStore | null, key: string | null): string | null {
+  return store && key ? store.publicUrl(key) : null;
+}
 tripsRouter.use(requireAuth);
 
 /** Every trip I am in or have asked to join. */
@@ -48,6 +60,7 @@ tripsRouter.get("/", async (req, res) => {
       code: approved ? trip.code : null,
       ownerId: trip.ownerId,
       ownerName: trip.owner.name,
+      photoUrl: approved ? photoUrl(photoStoreOf(req), trip.photoKey) : null,
       myStatus: status,
       myRole: role,
       memberCount: trip.members.filter((m) => m.status === "approved").length,
@@ -76,7 +89,7 @@ tripsRouter.post("/", async (req, res) => {
           },
         },
       });
-      res.status(201).json(await loadTripDetail(trip.id, "owner"));
+      res.status(201).json(await loadTripDetail(trip.id, "owner", photoStoreOf(req)));
       return;
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
@@ -110,7 +123,55 @@ tripsRouter.post("/join", async (req, res) => {
 tripsRouter.get("/:tripId", async (req, res) => {
   const tripId = uuidParam(req.params.tripId, "Trip");
   const role = await requireApprovedMember(tripId, req.userId);
-  res.json(await loadTripDetail(tripId, role));
+  res.json(await loadTripDetail(tripId, role, photoStoreOf(req)));
+});
+
+/** Recognises the file types a cover photo may be, from the file's first bytes. */
+function imageType(bytes: Buffer): "image/jpeg" | "image/png" | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return "image/png";
+  }
+  return null;
+}
+
+/** The person who created the trip sets or replaces its cover photo. */
+tripsRouter.put("/:tripId/photo", async (req, res) => {
+  const tripId = uuidParam(req.params.tripId, "Trip");
+  const role = await requireApprovedMember(tripId, req.userId);
+  if (role !== "owner") throw new HttpError(403, "Only the person who created the trip can change its photo");
+  const store = photoStoreOf(req);
+  if (!store) throw new HttpError(503, "Trip photos are not available right now");
+
+  const { imageBase64 } = tripPhotoSchema.parse(req.body);
+  const bytes = Buffer.from(imageBase64, "base64");
+  if (bytes.length === 0) throw new HttpError(400, "That photo could not be read");
+  if (bytes.length > MAX_PHOTO_BYTES) throw new HttpError(413, "That photo is too large. Pick a smaller one");
+  const contentType = imageType(bytes);
+  if (!contentType) throw new HttpError(400, "Pick a JPEG or PNG photo");
+
+  const key = `trips/${tripId}/${randomUUID()}.${contentType === "image/png" ? "png" : "jpg"}`;
+  await store.put(key, bytes, contentType);
+  const previous = await prisma.trip.findUnique({ where: { id: tripId }, select: { photoKey: true } });
+  await prisma.trip.update({ where: { id: tripId }, data: { photoKey: key } });
+  // The old photo is no longer used. If removing it fails, it is only left over.
+  if (previous?.photoKey) await store.delete(previous.photoKey).catch(() => {});
+
+  res.json(await loadTripDetail(tripId, role, store));
+});
+
+/** The person who created the trip removes its cover photo. */
+tripsRouter.delete("/:tripId/photo", async (req, res) => {
+  const tripId = uuidParam(req.params.tripId, "Trip");
+  const role = await requireApprovedMember(tripId, req.userId);
+  if (role !== "owner") throw new HttpError(403, "Only the person who created the trip can change its photo");
+  const store = photoStoreOf(req);
+
+  const previous = await prisma.trip.findUnique({ where: { id: tripId }, select: { photoKey: true } });
+  await prisma.trip.update({ where: { id: tripId }, data: { photoKey: null } });
+  if (previous?.photoKey && store) await store.delete(previous.photoKey).catch(() => {});
+
+  res.json(await loadTripDetail(tripId, role, store));
 });
 
 /** The owner approves or rejects someone who asked to join. */
@@ -127,10 +188,14 @@ tripsRouter.post("/:tripId/members/:userId", async (req, res) => {
     data: { status: action === "approve" ? "approved" : "rejected", decidedAt: new Date() },
   });
   if (count === 0) throw new HttpError(404, "This request was already handled");
-  res.json(await loadTripDetail(tripId, role));
+  res.json(await loadTripDetail(tripId, role, photoStoreOf(req)));
 });
 
-async function loadTripDetail(tripId: string, myRole: TripDetail["myRole"]): Promise<TripDetail> {
+async function loadTripDetail(
+  tripId: string,
+  myRole: TripDetail["myRole"],
+  store: PhotoStore | null,
+): Promise<TripDetail> {
   const trip = await prisma.trip.findUnique({
     where: { id: tripId },
     include: {
@@ -156,6 +221,7 @@ async function loadTripDetail(tripId: string, myRole: TripDetail["myRole"]): Pro
     name: trip.name,
     code: trip.code,
     ownerId: trip.ownerId,
+    photoUrl: photoUrl(store, trip.photoKey),
     myRole,
     createdAt: trip.createdAt.toISOString(),
     members: trip.members.filter((m) => m.status === "approved").map(toMember),
