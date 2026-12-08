@@ -15,7 +15,10 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.shreeram312.chipin",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "web": {
       "output": "single",
@@ -52,6 +55,10 @@
         "projectId": "058ad6e4-3909-4164-8dfb-b11007ab54fa"
       }
     },
-    "owner": "shreeram312"
+    "owner": "shreeram312",
+    "updates": {
+      "url": "https://u.expo.dev/058ad6e4-3909-4164-8dfb-b11007ab54fa"
+    },
+    "ios": {}
   }
 }

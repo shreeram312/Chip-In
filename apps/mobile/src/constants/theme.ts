@@ -108,6 +108,20 @@ export const Type = {
   caption: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.2 },
 } as const;
 
+/**
+ * The same text styles for typing into. They leave out `lineHeight`: on Android
+ * a text field with a line height set (or one reset to `undefined`) can squash
+ * what is typed to nothing, so the text is entered but cannot be seen.
+ */
+function withoutLineHeight<T extends { lineHeight: number }>({ lineHeight: _, ...rest }: T) {
+  return rest;
+}
+export const InputType = {
+  display: withoutLineHeight(Type.display),
+  body: withoutLineHeight(Type.body),
+  bodyStrong: withoutLineHeight(Type.bodyStrong),
+} as const;
+
 /** Digits line up in columns, so amounts are easy to compare. */
 export const Numeric = { fontVariant: ['tabular-nums'] } as const;
 

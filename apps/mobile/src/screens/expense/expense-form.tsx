@@ -17,7 +17,7 @@ import { Notice } from '@/components/notice';
 import { PersonChip } from '@/components/person-chip';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { NoFocusRing, Numeric, Radius, Spacing, Type } from '@/constants/theme';
+import { InputType, NoFocusRing, Numeric, Radius, Spacing, Type } from '@/constants/theme';
 import { useCloseScreen } from '@/hooks/use-close-screen';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api';
@@ -170,11 +170,11 @@ export function ExpenseForm({ tripId, members, myId, existing }: Props) {
             autoFocus={!existing}
             maxLength={12}
             style={[
-              Type.display,
+              InputType.display,
               Numeric,
               styles.amountInput,
               NoFocusRing,
-              { color: theme.text, lineHeight: undefined },
+              { color: theme.text },
             ]}
           />
         </View>

@@ -80,8 +80,9 @@ so a phone on the same Wi-Fi works with no extra setup.
 ### The hosted API
 
 The API runs on Railway (project `chip-in`, service `api`, Southeast Asia region, next to the
-database) at `https://api-production-95eef996.up.railway.app`. Builds of the app made with EAS use
-that address (`EXPO_PUBLIC_API_URL` in `apps/mobile/eas.json`).
+database) at `https://api-production-95eef996.up.railway.app`. Builds and updates of the app made
+with EAS use that address: `EXPO_PUBLIC_API_URL` is set as an EAS environment variable for the
+`preview` and `production` environments (expo.dev → project → Environment variables).
 
 To deploy a new version, from the repo root:
 
@@ -123,7 +124,7 @@ All routes except register and login need `Authorization: Bearer <token>`.
 | Route | Purpose |
 | --- | --- |
 | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | Accounts |
-| `PUT /auth/me/avatar` | Change your avatar: shuffle to a different face, or switch man/woman |
+| `PUT /auth/me/avatar` | Change your avatar: shuffle to a different face, or switch male/female |
 | `GET /trips` | Trips you are in or have asked to join |
 | `POST /trips` | Create a trip (you become its owner) |
 | `POST /trips/join` | Ask to join with a code |
@@ -163,13 +164,30 @@ before a build can receive notifications, all run from `apps/mobile`:
 3. iPhone later: needs a paid Apple Developer account and an `ios.bundleIdentifier` in `app.json`;
    `eas build` then offers to set up the push key.
 
+## Updating the app without a new build (EAS Update)
+
+Builds made with the `preview` profile listen on the `preview` channel. A change to the app's code,
+styles or images can be sent to everyone who has that build installed, without a new APK. From
+`apps/mobile`:
+
+```bash
+npx eas-cli@latest update --channel preview --environment preview --platform android --message "What changed"
+```
+
+Phones pick it up on their next launches: one launch downloads it, the following launch runs it.
+
+A new build is still needed when the change adds a native package or changes native settings in
+`app.json`. Before that build, raise `version` in `app.json` (for example to `1.0.1`): updates only
+go to builds with the same version (`runtimeVersion` policy `appVersion`), so this keeps updates
+for the new build from reaching older APKs that could not run them.
+
 ## Design
 
 The app's look lives in `apps/mobile/src/constants/theme.ts`: a sand canvas with white surfaces,
 deep green ink for text and the hero cards, and one mango-yellow accent kept for the main action
 on each screen. People are shown as [DiceBear](https://www.dicebear.com) avatars (the Lorelei
-style, CC0), drawn inside the app from a seed stored per person. Each person picks Man or Woman at sign-up
-(Man by default) and can change that, or shuffle to a new face, from the account screen. Each person on a trip gets their own background tint.
+style, CC0), drawn inside the app from a seed stored per person. Each person picks Male or Female at sign-up
+(Male by default) and can change that, or shuffle to a new face, from the account screen. Each person on a trip gets their own background tint.
 Shared building blocks are in `apps/mobile/src/components`.
 
 ## Notes

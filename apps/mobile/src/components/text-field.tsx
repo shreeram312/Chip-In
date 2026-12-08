@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { NoFocusRing, Radius, Spacing, Type } from '@/constants/theme';
+import { InputType, NoFocusRing, Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = TextInputProps & {
@@ -22,7 +22,7 @@ export function TextField({ label, error, style, onFocus, onBlur, ...inputProps 
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={theme.textTertiary}
-          style={[styles.input, NoFocusRing, Type.body, { color: theme.text, lineHeight: undefined }, style]}
+          style={[styles.input, NoFocusRing, InputType.body, { color: theme.text }, style]}
           onFocus={(event) => {
             setFocused(true);
             onFocus?.(event);

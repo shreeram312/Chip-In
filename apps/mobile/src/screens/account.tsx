@@ -69,8 +69,8 @@ export function AccountScreen() {
           value={shown.avatarLook}
           onChange={(avatarLook) => change({ ...shown, avatarLook })}
           options={[
-            { value: 'man', label: 'Man' },
-            { value: 'woman', label: 'Woman' },
+            { value: 'man', label: 'Male' },
+            { value: 'woman', label: 'Female' },
           ]}
         />
         <Button

@@ -9,15 +9,11 @@
       "android": {
         "buildType": "apk"
       },
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://api-production-95eef996.up.railway.app"
-      }
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://api-production-95eef996.up.railway.app"
-      }
+      "channel": "production"
     }
   },
   "submit": {

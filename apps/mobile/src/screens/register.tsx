@@ -77,8 +77,8 @@ export function RegisterScreen() {
             value={avatarLook}
             onChange={setAvatarLook}
             options={[
-              { value: 'man', label: 'Man' },
-              { value: 'woman', label: 'Woman' },
+              { value: 'man', label: 'Male' },
+              { value: 'woman', label: 'Female' },
             ]}
           />
           <Text style={[Type.small, { color: theme.textSecondary }]}>

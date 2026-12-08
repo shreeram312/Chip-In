@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { Group } from '@/components/group';
-import { NoFocusRing, Numeric, Radius, Spacing, Type } from '@/constants/theme';
+import { InputType, NoFocusRing, Numeric, Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -67,11 +67,11 @@ export function PayerAmounts({
                 inputMode="decimal"
                 maxLength={12}
                 style={[
-                  Type.bodyStrong,
+                  InputType.bodyStrong,
                   Numeric,
                   styles.input,
                   NoFocusRing,
-                  { color: theme.text, lineHeight: undefined },
+                  { color: theme.text },
                 ]}
               />
             </View>
