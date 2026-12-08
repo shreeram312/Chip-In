@@ -1,4 +1,4 @@
-# Trip Kharcha
+# Chip In
 
 Track who paid for what on a trip with friends, and see who owes whom at the end.
 

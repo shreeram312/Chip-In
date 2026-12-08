@@ -4,10 +4,34 @@ import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
 import { Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useIsOffline } from '@/lib/network';
+
+/**
+ * Shown instead of a screen that has nothing to show because there is no
+ * connection. Loading resumes by itself when the connection returns.
+ */
+export function OfflineState({ onRetry }: { onRetry?: () => void }) {
+  const theme = useTheme();
+  return (
+    <View testID="offline-state" style={[styles.center, { backgroundColor: theme.canvas }]}>
+      <View style={[styles.iconTile, { backgroundColor: theme.fill }]}>
+        <Icon name="offline" size={28} color={theme.text} />
+      </View>
+      <Text style={[Type.title, styles.text, { color: theme.text }]}>You are offline</Text>
+      <Text style={[Type.body, styles.text, styles.hint, { color: theme.textSecondary }]}>
+        Turn on mobile data or Wi-Fi. This will load by itself as soon as you are back online.
+      </Text>
+      {onRetry ? <Button title="Try again" variant="secondary" size="medium" onPress={onRetry} /> : null}
+    </View>
+  );
+}
 
 /** Shown while a screen's first load is in flight. */
 export function LoadingState() {
   const theme = useTheme();
+  const offline = useIsOffline();
+  // With no connection the load is not in flight, it is waiting: say so.
+  if (offline) return <OfflineState />;
   return (
     <View style={[styles.center, { backgroundColor: theme.canvas }]}>
       <ActivityIndicator size="large" color={theme.text} />
@@ -18,6 +42,8 @@ export function LoadingState() {
 /** Shown when a screen could not load, with a way to try again. */
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   const theme = useTheme();
+  const offline = useIsOffline();
+  if (offline) return <OfflineState onRetry={onRetry} />;
   return (
     <View style={[styles.center, { backgroundColor: theme.canvas }]}>
       <Icon name="alert" size={32} color={theme.textTertiary} />

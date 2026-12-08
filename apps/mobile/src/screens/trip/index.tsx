@@ -7,6 +7,7 @@ import { AvatarPalette } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { HeaderButton } from '@/components/header-button';
 import { Icon } from '@/components/icon';
+import { OfflineBanner } from '@/components/offline-banner';
 import { ScreenFooter } from '@/components/screen';
 import { EmptyState, ErrorState, LoadingState } from '@/components/screen-state';
 import { Segmented } from '@/components/segmented';
@@ -79,6 +80,7 @@ export function TripScreen({ tripId }: { tripId: string }) {
 
   const header = (
     <View style={styles.header}>
+      <OfflineBanner />
       <TripHero
         totalPaise={balances.data.totalPaise}
         mine={balances.data.balances.find((b) => b.userId === me.id)}

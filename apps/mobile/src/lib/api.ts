@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
 
+import { isOffline } from '@/lib/network';
+
 /**
  * Where the API lives.
  * Set EXPO_PUBLIC_API_URL to point at a deployed server. Without it the app
@@ -52,7 +54,12 @@ export async function api<T>(path: string, { method = 'GET', body }: Options = {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError("Can't reach the server. Check your internet and try again", 0);
+    throw new ApiError(
+      isOffline()
+        ? 'You are offline. Connect to the internet and try again'
+        : "Can't reach the server. Check your internet and try again",
+      0,
+    );
   }
 
   const text = await response.text();

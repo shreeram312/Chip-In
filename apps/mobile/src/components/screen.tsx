@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { OfflineBanner } from '@/components/offline-banner';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useTheme } from '@/hooks/use-theme';
@@ -42,7 +43,10 @@ export function Screen({ children, onReload, footer, headerless = false }: Props
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.text} />
           ) : undefined
         }>
-        <View style={styles.column}>{children}</View>
+        <View style={styles.column}>
+          <OfflineBanner />
+          {children}
+        </View>
       </ScrollView>
       {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
     </View>

@@ -2,8 +2,9 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useCallback, useState } from 'react';
 
+import { LaunchScreen } from '@/components/launch-screen';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -26,12 +27,8 @@ function RootNavigator() {
   const theme = useTheme();
   const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
 
-  useEffect(() => {
-    if (!isLoading) SplashScreen.hide();
-  }, [isLoading]);
-
-  // The splash screen stays up until we know whether someone is logged in.
-  if (isLoading) return null;
+  const [launching, setLaunching] = useState(true);
+  const finishLaunch = useCallback(() => setLaunching(false), []);
 
   return (
     <ThemeProvider
@@ -46,6 +43,8 @@ function RootNavigator() {
           border: theme.hairline,
         },
       }}>
+      {/* Nothing is drawn behind the launch screen until we know whether someone is logged in. */}
+      {isLoading ? null : (
       <Stack
         screenOptions={{
           headerBackButtonDisplayMode: 'minimal',
@@ -71,6 +70,8 @@ function RootNavigator() {
           <Stack.Screen name="register" options={{ title: 'Create account' }} />
         </Stack.Protected>
       </Stack>
+      )}
+      {launching ? <LaunchScreen ready={!isLoading} onDone={finishLaunch} /> : null}
       <StatusBar style="auto" />
     </ThemeProvider>
   );

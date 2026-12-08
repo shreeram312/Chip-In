@@ -22,6 +22,7 @@ const ICONS = {
   receipt: { ios: 'doc.text', other: 'receipt_long' },
   clock: { ios: 'clock', other: 'schedule' },
   alert: { ios: 'exclamationmark.circle.fill', other: 'error' },
+  offline: { ios: 'wifi.slash', other: 'wifi_off' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -2,6 +2,8 @@ import { focusManager, QueryClient } from '@tanstack/react-query';
 import { AppState } from 'react-native';
 
 import { ApiError } from '@/lib/api';
+// Wires React Query's idea of "online" to the phone's real connection.
+import '@/lib/network';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -11,6 +13,10 @@ export const queryClient = new QueryClient({
       retry: (failures, error) =>
         failures < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
     },
+    // Loading waits quietly while offline, but saving does not: a save attempted
+    // with no connection fails straight away with a clear message, instead of
+    // sitting on a spinner until the connection returns.
+    mutations: { networkMode: 'always' },
   },
 });
 

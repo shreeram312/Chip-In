@@ -8,6 +8,7 @@ import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
+import { APP_NAME } from '@/constants/app';
 import { Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api';
@@ -42,7 +43,7 @@ export function LoginScreen() {
         <BrandMark />
         <View style={styles.words}>
           <Text accessibilityRole="header" style={[Type.display, { color: theme.text }]}>
-            Trip Kharcha
+            {APP_NAME}
           </Text>
           <Text style={[Type.body, { color: theme.textSecondary }]}>
             Everyone adds what they paid. At the end you all know exactly who owes whom.

@@ -10,6 +10,7 @@ import { Group, Row } from '@/components/group';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ErrorState, LoadingState } from '@/components/screen-state';
+import { APP_NAME } from '@/constants/app';
 import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/lib/api';
@@ -40,7 +41,7 @@ export function MembersScreen({ tripId }: { tripId: string }) {
   function shareCode() {
     // Dismissing the share sheet is not an error worth reporting.
     Share.share({
-      message: `Join “${name}” on Trip Kharcha. Open the app, tap “Join with code” and enter ${code}`,
+      message: `Join “${name}” on ${APP_NAME}. Open the app, tap “Join with code” and enter ${code}`,
     }).catch(() => {});
   }
 
