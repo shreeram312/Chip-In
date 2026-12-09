@@ -9,6 +9,7 @@ import { Toaster } from 'sonner-native';
 
 import { LaunchScreen } from '@/components/launch-screen';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAppUpdates } from '@/hooks/use-app-updates';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { useTheme } from '@/hooks/use-theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -46,6 +47,7 @@ function RootNavigator() {
   const [launching, setLaunching] = useState(true);
   const finishLaunch = useCallback(() => setLaunching(false), []);
   usePushNotifications(user?.id ?? null, !isLoading && !restoring);
+  useAppUpdates();
 
   return (
     <ThemeProvider

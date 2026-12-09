@@ -86,8 +86,9 @@ const ID = /^[0-9a-f-]{36}$/i;
 function readPushData(data: unknown): PushData | null {
   if (typeof data !== 'object' || data === null) return null;
   const { type, tripId, expenseId } = data as Record<string, unknown>;
-  if (type !== 'expense-added') return null;
   if (typeof tripId !== 'string' || !ID.test(tripId)) return null;
+  if (type === 'join-request' || type === 'join-approved') return { type, tripId };
+  if (type !== 'expense-added') return null;
   if (typeof expenseId !== 'string' || !ID.test(expenseId)) return null;
   return { type, tripId, expenseId };
 }

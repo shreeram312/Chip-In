@@ -90,3 +90,45 @@ export async function notifyExpenseAdded(
     }));
   if (messages.length > 0) await sendPush(messages);
 }
+
+/** Sends one notification to every phone a person has registered. */
+async function notifyUser(
+  sendPush: PushSender,
+  userId: string,
+  message: Omit<PushMessage, "to">,
+): Promise<void> {
+  const tokens = await prisma.pushToken.findMany({ where: { userId }, select: { token: true } });
+  if (tokens.length > 0) await sendPush(tokens.map(({ token }) => ({ ...message, to: token })));
+}
+
+/** Tells the trip's creator that someone is waiting to be let in. */
+export async function notifyJoinRequest(
+  sendPush: PushSender,
+  trip: { id: string; name: string; ownerId: string },
+  requesterId: string,
+): Promise<void> {
+  const requester = await prisma.user.findUnique({ where: { id: requesterId }, select: { name: true } });
+  await notifyUser(sendPush, trip.ownerId, {
+    title: trip.name,
+    body: `${requester?.name ?? "Someone"} wants to join. Tap to approve`,
+    data: { type: "join-request", tripId: trip.id },
+  });
+}
+
+/** Tells someone they have been let into a trip. */
+export async function notifyJoinApproved(
+  sendPush: PushSender,
+  tripId: string,
+  memberId: string,
+): Promise<void> {
+  const trip = await prisma.trip.findUnique({
+    where: { id: tripId },
+    select: { name: true, owner: { select: { name: true } } },
+  });
+  if (!trip) return;
+  await notifyUser(sendPush, memberId, {
+    title: trip.name,
+    body: `${trip.owner.name} let you in. Tap to open the trip`,
+    data: { type: "join-approved", tripId },
+  });
+}

@@ -159,7 +159,8 @@ on Railway); without them photo uploads are turned off.
 ## Push notifications
 
 When someone adds an expense, everyone else on the trip gets a notification; tapping it opens
-the trip. The API keeps each phone's push token (`push_tokens`) and sends through Expo's push
+the trip. When someone asks to join, the trip's creator gets one that opens the People screen to
+approve them, and the person is notified when they are let in. The API keeps each phone's push token (`push_tokens`) and sends through Expo's push
 service; the app registers the phone after login and removes it on log out.
 
 Notifications only arrive in a real build of the app, not in Expo Go on Android and not in the web

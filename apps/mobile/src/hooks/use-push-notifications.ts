@@ -27,10 +27,14 @@ export function usePushNotifications(userId: string | null, ready: boolean) {
 
     return listenForPushes({
       onReceived: () => void refresh(),
-      onTapped: ({ tripId }) => {
+      onTapped: (data) => {
         void refresh();
-        // Open the trip, where the new expense is at the top of the list.
-        router.push({ pathname: '/trips/[tripId]', params: { tripId } });
+        // A new expense or being let in: open the trip.
+        router.push({ pathname: '/trips/[tripId]', params: { tripId: data.tripId } });
+        // A join request: go on to the People screen, where it can be approved.
+        if (data.type === 'join-request') {
+          router.push({ pathname: '/trips/[tripId]/members', params: { tripId: data.tripId } });
+        }
       },
     });
   }, [userId, ready, router, queryClient]);

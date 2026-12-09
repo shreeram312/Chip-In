@@ -1,4 +1,5 @@
 import type { AvatarLook, User } from '@repo/shared';
+import Constants from 'expo-constants';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +8,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { Segmented } from '@/components/segmented';
 import { Spacing, Type } from '@/constants/theme';
+import { describeAppVersion } from '@/hooks/use-app-updates';
 import { useTheme } from '@/hooks/use-theme';
 import { api, errorMessage } from '@/lib/api';
 import { showError } from '@/lib/notify';
@@ -100,6 +102,11 @@ export function AccountScreen() {
       </View>
 
       <Button testID="log-out" title="Log out" icon="logout" variant="secondary" onPress={signOut} />
+
+      {/* Which version this phone runs, so it is easy to tell whether an update arrived. */}
+      <Text testID="app-version" selectable style={[Type.small, styles.center, { color: theme.textTertiary }]}>
+        {describeAppVersion(Constants.expoConfig?.version)}
+      </Text>
     </Screen>
   );
 }

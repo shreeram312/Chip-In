@@ -459,6 +459,57 @@ test("a trip from sign-up to settling up", async (t) => {
     }
   });
 
+  await t.test("the creator hears about join requests, and newcomers hear they are in", async () => {
+    const farah = await register("Farah");
+    const gopal = await register("Gopal");
+    await call("POST", "/push-tokens", { token: asha.token, body: { token: "ExponentPushToken[asha-join]" } });
+    await call("POST", "/push-tokens", { token: farah.token, body: { token: "ExponentPushToken[farah-phone]" } });
+    await call("POST", "/push-tokens", { token: gopal.token, body: { token: "ExponentPushToken[gopal-phone]" } });
+    const waitFor = async (count: number) => {
+      for (let waited = 0; sentPushes.length < count && waited < 5000; waited += 50) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    };
+
+    sentPushes.length = 0;
+    await call("POST", "/trips/join", { token: farah.token, body: { code: trip.code } });
+    await waitFor(1);
+    const toAsha = sentPushes.filter((push) => push.to === "ExponentPushToken[asha-join]");
+    assert.equal(toAsha.length, 1, "the creator's phone gets the request");
+    assert.equal(toAsha[0]?.body, "Farah wants to join. Tap to approve");
+    assert.deepEqual(toAsha[0]?.data, { type: "join-request", tripId: trip.id });
+    assert.ok(sentPushes.every((push) => push.data.type === "join-request"));
+
+    // Asking again while still waiting does not nag the creator a second time.
+    sentPushes.length = 0;
+    await call("POST", "/trips/join", { token: farah.token, body: { code: trip.code } });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(sentPushes.length, 0);
+
+    sentPushes.length = 0;
+    await call("POST", `/trips/${trip.id}/members/${farah.user.id}`, {
+      token: asha.token,
+      body: { action: "approve" },
+    });
+    await waitFor(1);
+    assert.deepEqual(
+      sentPushes.map((push) => [push.to, push.body, push.data.type]),
+      [["ExponentPushToken[farah-phone]", "Asha let you in. Tap to open the trip", "join-approved"]],
+    );
+
+    // Being declined sends nothing.
+    sentPushes.length = 0;
+    await call("POST", "/trips/join", { token: gopal.token, body: { code: trip.code } });
+    await waitFor(1);
+    sentPushes.length = 0;
+    await call("POST", `/trips/${trip.id}/members/${gopal.user.id}`, {
+      token: asha.token,
+      body: { action: "reject" },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(sentPushes.length, 0);
+  });
+
   await t.test("only whoever added or paid it, or the owner, can change an expense", async () => {
     const edit = (token: string, body: unknown) =>
       call<Expense>("PUT", `/trips/${trip.id}/expenses/${hotel.id}`, { token, body });

@@ -136,10 +136,12 @@ export type ApiError = {
 
 /**
  * What rides along with a push notification, so that tapping it can open the
- * right screen. Only one kind exists so far.
+ * right screen.
  */
-export type PushData = {
-  type: "expense-added";
-  tripId: string;
-  expenseId: string;
-};
+export type PushData =
+  /** Someone on the trip added an expense. */
+  | { type: "expense-added"; tripId: string; expenseId: string }
+  /** Someone asked to join a trip you created. */
+  | { type: "join-request"; tripId: string }
+  /** The trip's creator let you in. */
+  | { type: "join-approved"; tripId: string };

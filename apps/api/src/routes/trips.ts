@@ -15,6 +15,7 @@ import { isUniqueViolation, prisma } from "../db";
 import { HttpError } from "../lib/http-error";
 import { requireApprovedMember, uuidParam } from "../lib/membership";
 import type { PhotoStore } from "../lib/photos";
+import { notifyJoinApproved, notifyJoinRequest, type PushSender } from "../lib/push";
 import { generateTripCode } from "../lib/trip-code";
 import { requireAuth } from "../middleware/auth";
 
@@ -118,6 +119,14 @@ tripsRouter.post("/join", async (req, res) => {
   }
   const body: JoinResponse = { tripId: trip.id, tripName: trip.name, status: "pending" };
   res.status(existing ? 200 : 201).json(body);
+
+  // Tell the creator someone is waiting. After the reply, so a slow push
+  // service never delays joining.
+  if (existing?.status !== "pending") {
+    notifyJoinRequest(req.app.locals.sendPush as PushSender, trip, req.userId).catch((error) => {
+      console.error("Could not send join request notification", error);
+    });
+  }
 });
 
 tripsRouter.get("/:tripId", async (req, res) => {
@@ -189,6 +198,13 @@ tripsRouter.post("/:tripId/members/:userId", async (req, res) => {
   });
   if (count === 0) throw new HttpError(404, "This request was already handled");
   res.json(await loadTripDetail(tripId, role, photoStoreOf(req)));
+
+  // Tell the person they are in. Nothing is sent when a request is declined.
+  if (action === "approve") {
+    notifyJoinApproved(req.app.locals.sendPush as PushSender, tripId, userId).catch((error) => {
+      console.error("Could not send join approved notification", error);
+    });
+  }
 });
 
 async function loadTripDetail(
